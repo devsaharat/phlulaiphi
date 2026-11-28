@@ -121,19 +121,27 @@ function rigPush(rebuild){RIGD=D.rig;rigApply();
    z = roll (a hanging left limb swings out to the side at +z, a right limb at -z). keep = how much of the clip's own swing stays (1 = as is).
    Converted per hero from that hero's bind pose, so one preset fits every model. Spine, head, upper arms and upper legs swing in the parent
    bone's frame (adj e[4..6]). Elbows (ForeArm) and knees (Leg) bend around their own joint: a forearm is [0,-bend,0] (SYM mirrors it), a knee is [bend,0,0]. */
-const SYM=(b,v)=>({['Left'+b]:v,['Right'+b]:[v[0],-v[1],-v[2],v[3]]}),EL=(bend,k)=>SYM('ForeArm',[0,-bend,0,k]);
+/* Easy mode: a pose is a handful of plain controls (lean, head, arm forward/out, elbow, swing, legs, knees), stored per hero and clip in
+   rig.json heroes[i].body[clip] and turned into the bone spec above. Presets are just values for these controls. */
+const BODYK=[['ลำตัว',[['fwd','โน้มตัวไปหน้า',-30,45],['twist','บิดตัว',-40,40],['tilt','เอียงซ้าย/ขวา',-25,25]]],
+ ['หัว',[['head','ก้ม (+) / เงย (-)',-35,35],['turn','หันซ้าย/ขวา',-45,45]]],
+ ['แขน',[['armFwd','ยกแขนไปหน้า (+) / หลัง (-)',-70,90,1],['armOut','กางแขนออก',-15,80,1],['elbow','งอศอก',-30,120,1],['swing','แกว่งแขน (1 = ตามท่าเดิม)',0,2,0,.01]]],
+ ['ขา',[['legFwd','ก้าวขาไปหน้า (+) / หลัง (-)',-40,40,1],['legOut','กางขา',-10,30],['knee','ย่อเข่า',0,60]]]];
+const BODY0={fwd:0,twist:0,tilt:0,head:0,turn:0,armFwdL:0,armFwdR:0,armOutL:0,armOutR:0,elbowL:0,elbowR:0,swing:1,legFwdL:0,legFwdR:0,legOut:0,knee:0};
+function bodySpec(b){b=Object.assign({},BODY0,b);const s={},sw=b.swing;
+ if(b.fwd||b.twist||b.tilt)s.Spine=[b.fwd,b.twist,-b.tilt];if(b.head||b.turn)s.Head=[b.head,b.turn,0];
+ if(b.armFwdL||b.armOutL||sw!=1)s.LeftArm=[-b.armFwdL,0,b.armOutL,sw];if(b.armFwdR||b.armOutR||sw!=1)s.RightArm=[-b.armFwdR,0,-b.armOutR,sw];
+ if(b.elbowL||sw!=1)s.LeftForeArm=[0,-b.elbowL,0,sw];if(b.elbowR||sw!=1)s.RightForeArm=[0,b.elbowR,0,sw];
+ if(b.legFwdL||b.legOut)s.LeftUpLeg=[-b.legFwdL,0,b.legOut];if(b.legFwdR||b.legOut)s.RightUpLeg=[-b.legFwdR,0,-b.legOut];
+ if(b.knee){s.LeftLeg=[b.knee,0,0];s.RightLeg=[b.knee,0,0]}return s}
+const BP=o=>{const b=Object.assign({},o);for(const k of['armFwd','armOut','elbow','legFwd'])if(k in b){b[k+'L']=b[k+'R']=b[k];delete b[k]}return b};
 const PRE={
- idle:[['ค่าเริ่มต้น',null],
-  ['กางแขน (A-pose)',{...SYM('Arm',[0,0,42,.25]),...EL(0,.25),Head:[-6,0,0]}],
-  ['ผ่อนคลาย',{Spine:[-3,0,0],Head:[-5,0,0],...SYM('Arm',[0,0,10,1]),...EL(12,1)}],
-  ['ตั้งการ์ด',{Spine:[10,18,0],Head:[-10,-14,0],LeftArm:[-45,0,15,.4],RightArm:[-35,0,-15,.4],...EL(60,.4),LeftUpLeg:[-12,0,8],RightUpLeg:[10,0,-8]}],
-  ['พร้อมลุย (ย่อตัว)',{Spine:[18,0,0],Head:[-16,0,0],...SYM('Arm',[-20,0,18,.7]),...EL(50,.7),...SYM('UpLeg',[-20,0,6]),...SYM('Leg',[30,0,0])}]],
- run:[['ค่าเริ่มต้น',null],
-  ['วิ่งนินจา',{Spine:[28,0,0],Head:[-22,0,0],...SYM('Arm',[40,0,12,.15]),...EL(-15,.15)}],
-  ['สปรินต์',{Spine:[18,0,0],Head:[-14,0,0],...SYM('Arm',[0,0,8,1.35]),...EL(10,1.2)}],
-  ['วิ่งสบาย',{Spine:[4,0,0],Head:[-4,0,0],...SYM('Arm',[0,0,14,.6]),...EL(-10,.6)}],
-  ['วิ่งฮีโร่ (อกผาย)',{Spine:[-6,0,0],Head:[-8,0,0],...SYM('Arm',[0,0,16,1.2]),...EL(0,1.2)}]]};
-window.RIGTOOL={PRE,applyPreset:(...a)=>applyPreset(...a)};
+ idle:[['ค่าเริ่มต้น',null],['กางแขน (A-pose)',BP({armOut:42,swing:.25,head:-6})],['ผ่อนคลาย',BP({fwd:-3,head:-5,armOut:10,elbow:12})],
+  ['ตั้งการ์ด',Object.assign(BP({fwd:10,twist:18,head:-10,turn:-14,armOut:15,elbow:60,swing:.4,legOut:8}),{armFwdL:45,armFwdR:35,legFwdL:12,legFwdR:-10})],
+  ['พร้อมลุย (ย่อตัว)',BP({fwd:18,head:-16,armFwd:20,armOut:18,elbow:50,swing:.7,legFwd:20,legOut:6,knee:30})]],
+ run:[['ค่าเริ่มต้น',null],['วิ่งนินจา',BP({fwd:28,head:-22,armFwd:-40,armOut:12,elbow:-15,swing:.15})],['สปรินต์',BP({fwd:18,head:-14,armOut:8,elbow:10,swing:1.35})],
+  ['วิ่งสบาย',BP({fwd:4,head:-4,armOut:14,elbow:-10,swing:.6})],['วิ่งฮีโร่ (อกผาย)',BP({fwd:-6,head:-8,armOut:16,swing:1.2})]]};
+window.RIGTOOL={PRE,bodySpec,applyPreset:(...a)=>applyPreset(...a)};
 function bodyToParent(i,bone,b){const src=GLBH[i]&&GLBH[i].src;let bn=null;if(!src)return null;src.traverse(o=>{if(o.isBone&&o.name==bone)bn=o});if(!bn||!bn.parent)return null;src.updateMatrixWorld(true);
  const root=src.getWorldQuaternion(new THREE.Quaternion()).invert(),Pq=root.multiply(bn.parent.getWorldQuaternion(new THREE.Quaternion())),Qb=new THREE.Quaternion().setFromEuler(new THREE.Euler(b[0]*DEG,b[1]*DEG,b[2]*DEG));
  const l=Pq.clone().invert().multiply(Qb).multiply(Pq),e=new THREE.Euler().setFromQuaternion(l,'XYZ');return[e.x/DEG,e.y/DEG,e.z/DEG].map(v=>Math.round(v*10)/10)}
@@ -148,11 +156,26 @@ function applyPreset(clip,spec,all,keepWeapon){const ids=all?Object.keys(GLBV).m
    if(/ForeArm|Leg$|Hand/.test(b)&&!/UpLeg/.test(b)){const p=bodyToOwn(i,b,v);if(p)m[b]=[...p,k];continue}
    const p=bodyToParent(i,b,v);if(!p)continue;m[b]=[0,0,0,k,...p]}r.adj[clip]=m}
  rigPush(true);TOOL.anim=clip;status('ใช้พรีเซ็ตแล้ว'+(all?' กับทุกตัว':'')+' · ปรับต่อทีละกระดูกได้ด้านล่าง')}
-function presetBox(){const all=h('input',{type:'checkbox'}),kw=h('input',{type:'checkbox',checked:true});
- const row=clip=>h('div',{class:'row'},...PRE[clip].map(([n,s])=>h('button',{onclick:()=>{applyPreset(clip,s,all.checked,kw.checked);open('rig')}},n)));
- return h('div',null,h('h3',null,'พรีเซ็ตท่า'),h('div',{class:'muted'},'ท่ายืน'),row('idle'),h('div',{class:'muted'},'ท่าวิ่ง'),row('run'),
-  h('div',{class:'row'},h('label',null,all,' ใช้กับทุกตัว')),h('div',{class:'row'},h('label',null,kw,' ไม่เปลี่ยนแขนที่ถืออาวุธตอนวิ่ง')),
-  h('div',{class:'muted'},'พรีเซ็ตแทนค่าท่านั้นทั้งหมด "ค่าเริ่มต้น" คืนเป็นท่าที่จูนไว้ในเกม'))}
+let easy={clip:'idle',mirror:true,all:false,keepW:true};
+// write the easy-mode values for a clip to one hero (or all) and rebuild the bone offsets from them
+function setBody(clip,b){const ids=easy.all?Object.keys(GLBV).map(Number):[hero];for(const i of ids){const r=rh(i);r.body=r.body||{};if(b)r.body[clip]=Object.assign({},b);else delete r.body[clip]}
+ const save=easy.all;applyPreset(clip,b?bodySpec(b):null,save,easy.keepW);TOOL.anim=clip;const lab={idle:'ยืน',run:'วิ่ง'}[clip];
+ if(panel)panel.querySelectorAll('button').forEach(x=>{if(['กางแขน (T-pose)','ยืน','เดิน','วิ่ง','ตามเกม'].includes(x.textContent)&&x.closest('.row')&&!x.closest('details'))x.classList.toggle('on',x.textContent==lab)})}
+function curBody(clip){const r=D.rig.heroes[hero];return Object.assign({},BODY0,r&&r.body&&r.body[clip])}
+function easyBox(){const box=h('div');ui.easy=box;easyFill();return box}
+function easyFill(){const box=ui.easy,clip=easy.clip,b=curBody(clip);box.replaceChildren();
+ box.append(h('h3',null,'จัดท่าแบบง่าย'),h('div',{class:'row'},...[['idle','ท่ายืน'],['run','ท่าวิ่ง']].map(([c,n])=>h('button',{class:clip==c?'on':'',onclick:()=>{easy.clip=c;TOOL.anim=c;easyFill()}},n))),
+  h('div',{class:'muted'},'เริ่มจากพรีเซ็ต แล้วเลื่อนปรับต่อ'),h('div',{class:'row'},...PRE[clip].map(([n,s])=>h('button',{onclick:()=>{setBody(clip,s);easyFill()}},n))));
+ let t=null;const push=()=>{clearTimeout(t);t=setTimeout(()=>setBody(clip,b),120)};
+ for(const[grp,items]of BODYK){box.append(h('div',{class:'muted',style:'margin-top:8px;color:#f0c27a'},grp));
+  for(const[k,label,min,max,sided,step]of items){
+   if(sided&&!easy.mirror){for(const[sfx,sn]of[['L',' (ซ้าย)'],['R',' (ขวา)']])box.append(slider(label+sn,b[k+sfx],min,max,step||1,v=>{b[k+sfx]=v;push()}))}
+   else if(sided)box.append(slider(label,b[k+'L'],min,max,step||1,v=>{b[k+'L']=b[k+'R']=v;push()}));
+   else box.append(slider(label,b[k],min,max,step||1,v=>{b[k]=v;push()}))}}
+ box.append(h('div',{class:'row'},h('label',null,h('input',{type:'checkbox',checked:easy.mirror,onchange:e=>{easy.mirror=e.target.checked;easyFill()}}),' ซ้ายขวาเหมือนกัน')),
+  h('div',{class:'row'},h('label',null,h('input',{type:'checkbox',checked:easy.all,onchange:e=>easy.all=e.target.checked}),' ใช้กับทุกตัว')),
+  h('div',{class:'row'},h('label',null,h('input',{type:'checkbox',checked:easy.keepW,onchange:e=>{easy.keepW=e.target.checked;setBody(clip,b)}}),' ไม่เปลี่ยนแขนที่ถืออาวุธตอนวิ่ง')),
+  h('div',{class:'muted'},'"ค่าเริ่มต้น" คืนเป็นท่าที่จูนไว้ในเกม'))}
 function rebuildHero(){if(!P||!P.g||mode!='play')return;const o=P.g,g=heroModel(hero);g.position.copy(o.position);g.rotation.copy(o.rotation);g.scale.copy(o.scale);sc.remove(o);sc.add(g);P.g=g}
 function curVal(){const d=GLBH[hero];if(!d)return[0,0,0,1];if(rsel.clip.startsWith('atk:')){const a=rsel.clip.slice(4),v=d.atk&&d.atk[a]&&d.atk[a][rsel.bone];return v?[...v,1]:[0,0,0,1]}
  const v=d.adj&&d.adj[rsel.clip]&&d.adj[rsel.clip][rsel.bone];return v?[v[0]||0,v[1]||0,v[2]||0,v[3]===undefined?1:v[3],...v.slice(4)]:[0,0,0,1]}
@@ -166,11 +189,12 @@ function rigPanel(){panel.append(head('Rig Studio · จัดท่าตัว
  const d=GLBH[hero],r=rh(hero);
  panel.append(h('h3',null,'ดูท่า'),h('div',{class:'row'},...[['bind','กางแขน (T-pose)'],['idle','ยืน'],['walk','เดิน'],['run','วิ่ง'],[null,'ตามเกม']].map(([k,n])=>h('button',{class:TOOL.anim==k?'on':'',onclick:e=>{TOOL.anim=k;e.target.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b==e.target))}},n))),
   h('div',{class:'row'},h('button',{onclick:()=>press('light')},'ตี'),h('button',{onclick:()=>press('heavy')},'ท่าหนัก'),h('button',{onclick:()=>press('e')},'สกิล E'),h('button',{onclick:()=>{press('jump');setTimeout(()=>press('light'),260)}},'ตีกลางอากาศ'),h('button',{onclick:()=>{press('dash');setTimeout(()=>press('light'),120)}},'แดช+ตี')),
-  h('div',{class:'muted'},'ชะลอเวลาได้ที่ "ความเร็วเวลา" ในหัวข้อกล้อง'),presetBox());
- // pose editor
+  h('div',{class:'muted'},'ชะลอเวลาได้ที่ "ความเร็วเวลา" ในหัวข้อกล้อง'),easyBox());
+ // per-bone editor (advanced, collapsed)
+ const adv=h('details',{style:'margin-top:10px'},h('summary',{style:'cursor:pointer;color:#f0c27a'},'ปรับละเอียดทีละกระดูก (ขั้นสูง) และท่าโจมตี'));
  const cs=h('select',{onchange:e=>{rsel.clip=e.target.value;poseBox()}},CL.map(([v,n])=>h('option',{value:v,selected:rsel.clip==v},n)),h('optgroup',{label:'ท่าโจมตี (เติมเพิ่มระหว่างท่า)'},AT.map(a=>h('option',{value:'atk:'+a,selected:rsel.clip=='atk:'+a},AL[a]))));
  const bs=h('select',{onchange:e=>{rsel.bone=e.target.value;poseBox()}},BN.map(b=>h('option',{value:b,selected:rsel.bone==b},b)));
- ui.pose=h('div');panel.append(h('h3',null,'ท่าทาง (หมุนกระดูก องศา)'),h('div',{class:'row'},cs,bs),ui.pose);poseBox();
+ ui.pose=h('div');adv.append(h('div',{class:'muted'},'หมุนกระดูกทีละแกน (องศา) ถ้าใช้จัดท่าแบบง่ายกับท่าเดียวกันอีกครั้ง ค่าตรงนี้จะถูกแทน'),h('div',{class:'row'},cs,bs),ui.pose);panel.append(adv);poseBox();
  // body
  panel.append(h('h3',null,'ตัว'),slider('ความสูง',d.h,1.2,4,.01,v=>{r.h=v;rigPush(false)}),slider('ความสว่าง',d.lit||1,.6,1.8,.01,v=>{r.lit=v;rigPush(false)}),slider('เส้นขอบ',+((Number.isFinite(d.olw)?d.olw:.0085)*1000).toFixed(1),0,30,.5,v=>{r.olw=v/1000;rigPush(false)}));
  // weapon

@@ -1682,6 +1682,37 @@ function addForestCanopy(nest,put){
  }
 }
 
+/* ---------- festival gates: bunting (ธงราว) and paper lanterns (โคมกระดาษ) ----------
+   Every tunnel mouth of every chamber gets two poles just outside the walkable rim, a sagging string of triangle flags
+   in festival colours, and round paper lanterns hanging from it. All instanced, so the whole stage is a handful of draw calls. */
+const FEST=[0xff4d6d,0xffb52e,0x3fd0c0,0x7b6bff,0xff7ac8,0x8ce06b,0xffe14d,0xff7a3c];
+const FLAGG=(()=>{let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.26,0,0,.26,0,0,0,-.6,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));return g})();
+function festiveGates(N,room){const gates=[];
+ N.C.forEach((c,ci)=>{for(const t of N.T){if(t.a!==ci&&t.b!==ci)continue;const o=N.C[t.a===ci?t.b:t.a],a0=Math.atan2(o.x-c.x,o.z-c.z),da=(t.w+1.1)/c.r,r=c.r+.45;
+  gates.push([c.x+Math.sin(a0-da)*r,c.z+Math.cos(a0-da)*r,c.x+Math.sin(a0+da)*r,c.z+Math.cos(a0+da)*r])}});
+ if(!gates.length)return;
+ const H=3.3,flags=[],lamps=[],poles=[],seg=[],T0=new THREE.Object3D(),col=new THREE.Color();let ci=RI(FEST.length);
+ for(const[x1,z1,x2,z2]of gates){poles.push([x1,z1],[x2,z2]);const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),sag=.35+L*.06,P=s=>[x1+dx*s,H-sag*4*s*(1-s),z1+dz*s];
+  for(let k=0;k<14;k++){const a=P(k/14),b=P((k+1)/14);seg.push(...a,...b)}
+  const nf=Math.max(4,Math.round(L/.6));for(let k=1;k<nf;k++){const s=k/nf,p=P(s);flags.push([p,Math.atan2(-dz,dx),FEST[ci++%FEST.length]])}
+  for(const s of L>7?[.2,.4,.6,.8]:L>4?[.25,.5,.75]:[.5]){const p=P(s);lamps.push([p[0],p[1]-.8,p[2],FEST[(ci+3)%FEST.length]]);ci++}}
+ const add=(m)=>{m.userData.own=1;m.castShadow=false;room.add(m);return m};
+ // poles with a bright cap
+ const pm=add(new THREE.InstancedMesh(new THREE.BoxGeometry(.14,H+.2,.14),LMAT({color:0x6a4632,gradientMap:gm}),poles.length));
+ const cm=add(new THREE.InstancedMesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xffffff}),poles.length));
+ poles.forEach(([x,z],i)=>{T0.position.set(x,(H+.2)/2,z);T0.rotation.set(0,0,0);T0.scale.set(1,1,1);T0.updateMatrix();pm.setMatrixAt(i,T0.matrix);T0.position.y=H+.25;T0.updateMatrix();cm.setMatrixAt(i,T0.matrix);cm.setColorAt(i,col.setHex(0xffd36b))});
+ // the strings
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(seg,3));const sl=new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0x3a2a22}));sl.userData.own=1;room.add(sl);
+ // triangle flags, a little sway so they read as cloth
+ const fm=add(new THREE.InstancedMesh(FLAGG,LMAT({color:0xffffff,gradientMap:gm,side:THREE.DoubleSide}),flags.length));
+ flags.forEach(([p,ry,c],i)=>{T0.position.set(...p);T0.rotation.set(R(-.25,.25),ry,0);T0.scale.set(1,1,1);T0.updateMatrix();fm.setMatrixAt(i,T0.matrix);fm.setColorAt(i,col.setHex(c))});
+ // paper lanterns: unlit bright paper (bloom makes them glow at night), dark caps top and bottom, a short cord
+ const lm=add(new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshBasicMaterial({color:0xffffff}),lamps.length));
+ const km=add(new THREE.InstancedMesh(new THREE.CylinderGeometry(.19,.19,.09,10),LMAT({color:0x5a2a1a,gradientMap:gm}),lamps.length*2));
+ const lseg=[];lamps.forEach(([x,y,z,c],i)=>{T0.position.set(x,y,z);T0.rotation.set(0,0,0);T0.scale.set(.4,.48,.4);T0.updateMatrix();lm.setMatrixAt(i,T0.matrix);lm.setColorAt(i,col.setHex(c).lerp(new THREE.Color(0xffffff),.18));
+  for(const[k,dy]of[[0,.48],[1,-.48]]){T0.position.set(x,y+dy,z);T0.scale.set(1,1,1);T0.updateMatrix();km.setMatrixAt(i*2+k,T0.matrix)}lseg.push(x,y+.52,z,x,y+.82,z)});
+ const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(lseg,3));const cl=new THREE.LineSegments(cg,new THREE.LineBasicMaterial({color:0x3a2a22}));cl.userData.own=1;room.add(cl);
+ for(const m of[cm,fm,lm])if(m.instanceColor)m.instanceColor.needsUpdate=true}
 function buildNest(fl){let act=Math.min(2,fl-1);if(P)P.inBoss=0;
  if(room){sc.remove(room);room.traverse(o=>{if(o.userData.kin&&o.dispose)o.dispose();if(o.userData.inkShell)o.material.dispose();if(o.userData.own){o.geometry.dispose();if(o.userData.tex)o.material.map.dispose();o.material.dispose()}})}
  room=new THREE.Group();sc.add(room);OB=[];NEST=nestGen(fl);let N=NEST,tod=TOD[Math.min(4,fl)],th=Object.assign({},THEME[act],tod);sc.background.setHex(th.s);sc.fog.color.setHex(th.s);RIM.value.setHex(th.rim);todLights(tod);
@@ -1703,7 +1734,7 @@ function buildNest(fl){let act=Math.min(2,fl-1);if(P)P.inBoss=0;
  addForestCanopy(N,put);
  animeEnv(many,th,true);for(let nm in many)kkMany(nm,many[nm],/^(Tree|Bush)/.test(nm)?th.kt:/^Rock/.test(nm)?th.kr:0xffffff);
  if(fl<=2){let ct=cloudTex(),cl=own(new THREE.CircleGeometry(200,48),new THREE.MeshBasicMaterial({map:ct,blending:THREE.MultiplyBlending,transparent:true,depthWrite:false}));cl.userData.tex=1;cl.rotation.x=-Math.PI/2;cl.position.set(N.cx,.1,N.cz);cl.renderOrder=2;N.cloud=ct}
- paintedLanterns(N,th,room);
+ paintedLanterns(N,th,room);festiveGates(N,room);
  JAR=[];PK=[];SHOP=null;
  const jar=paintedCrate;
  N.C.forEach(c=>{let p0=(a0=2.5)=>{let a=R(TAU),q=R(a0,c.r-2);return{x:c.x+Math.sin(a)*q,z:c.z+Math.cos(a)*q}};

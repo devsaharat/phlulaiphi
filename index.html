@@ -376,7 +376,7 @@ function ring(x,z,r,c,l=.35){let t=tm(ringG,c,.9,l,(m,q)=>m.scale.setScalar(Math
 function warn(x,z,r,l,f,c=0xff3555,ow){rec('w',x,z,r,l,c,ow?ow.id:0);let o=tm(ringG,c,.95,l,m=>m.scale.setScalar(r),false),a=tm(discG,c,.25,l,m=>m.scale.setScalar(r),false),b=tm(discG,c,.4,l,(m,q)=>m.scale.setScalar(Math.max(.01,r*(1-q))),false);o.m.position.set(x,.1,z);a.m.position.set(x,.06,z);b.m.position.set(x,.08,z);a.f=f;for(let t of[o,a,b]){t.ow=ow;t.tel=1;t.m.renderOrder=4}}
 function lane(o,a,len,w,l,ow){rec('l',o.x,o.z,a,len,w,l,ow?ow.id:0);for(let k=0;k<2;k++){let t=tm(planeG,0xff3555,k?.45:.3,l,(m,q)=>m.scale.set(w,1,k?Math.max(.01,len*(1-q)):len),false);t.m.position.set(o.x,.07+k*.02,o.z);t.m.rotation.y=a;t.m.scale.set(w,1,len);t.ow=ow;t.tel=1;t.m.renderOrder=4}}
 function cone(o,a,r,l,ow){rec('c',o.x,o.z,a,r,l,ow?ow.id:0);for(let k=0;k<2;k++){let t=tm(arcT,0xff3555,k?.5:.32,l,(m,q)=>m.scale.setScalar(Math.max(.01,k?r*(1-q):r)),false);t.m.position.set(o.x,.07+k*.02,o.z);t.m.rotation.y=a;t.ow=ow;t.tel=1;t.m.renderOrder=4}}
-function flash(x,y,z,c,i=3){let b=bl.reduce((a,b)=>a.t<b.t?a:b);b.position.set(x,y,z);b.color.setHex(c);b.t=.35;b.i=Math.min(i*.3,1.2)/(1+bl.filter(q=>q!==b&&q.t>.05).length*.7)}
+function flash(x,y,z,c,i=3){if(SET.fl)i*=.35;let b=bl.reduce((a,b)=>a.t<b.t?a:b);b.position.set(x,y,z);b.color.setHex(c);b.t=.35;b.i=Math.min(i*.3,1.2)/(1+bl.filter(q=>q!==b&&q.t>.05).length*.7)}
 /*VFX*/const canvasTex=(n,f)=>{let c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);return new THREE.CanvasTexture(c)};
 const puffT=canvasTex(64,x=>{for(let i=0;i<9;i++){let a=i*2.4,q=i?11:0,X0=32+Math.cos(a)*q,Y0=32+Math.sin(a)*q,g=x.createRadialGradient(X0,Y0,0,X0,Y0,17);g.addColorStop(0,'#ffffff70');g.addColorStop(.6,'#ffffff38');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)}});
 const starT=canvasTex(64,x=>{x.translate(32,32);x.fillStyle='#fff';for(let i=0;i<8;i++){x.rotate(Math.PI/4);let l=i%2?18:31;x.beginPath();x.moveTo(-4,0);x.lineTo(0,-l);x.lineTo(4,0);x.fill()}});
@@ -1060,7 +1060,7 @@ const TOD=[null,
  {ink:[.74,.64,.84],s:0xee8f6c,g:0x5e9a52,d:'#c99a76',kt:0xe0d0b8,kr:0xd8c4c0,rim:0xffc48a,water:0xf0b49c,hemi:[0xffe4cc,0x6a5478,.6],sun:[0xffc690,.58],lamp:.6,lc:0xffb070,fog:[42,105],moon:0xffb060,dark:.66,pl:0,vg:.22,leaf:.06,bl:.55,sat:1.24,con:1.05},
  {ink:[.46,.56,.86],s:0x172a66,g:0x2f6070,d:'#6c74a4',kt:0xa0b8d8,kr:0x98a4d0,rim:0x8fb4ff,water:0x3a62b8,hemi:[0x8eaaf0,0x261e58,.68],sun:[0xc0d0ff,.56],lamp:1.05,lc:0xffb24a,fog:[34,88],moon:0xfff1c8,dark:.66,vg:.28,bl:.7,sat:1.3,con:1.07},
  {ink:[.62,.46,.78],s:0x3c1656,g:0x4a2e6c,d:'#7a6088',kt:0xc4a4d8,kr:0xb094c8,rim:0xff8ab0,water:0xa05ac0,hemi:[0xd0a0f4,0x34204e,.62],sun:[0xffa4b8,.5],lamp:.95,lc:0xff9ac0,fog:[32,84],moon:0xff7a4d,dark:.64,vg:.3,bl:.7,sat:1.26,con:1.07}];
-function todLights(t){PASTEL.value=t.pl||0;SAT.value=t.sat||1.12;CON.value=t.con||1;BLM.value=t.bl==null?1:t.bl;VIG.value=t.vg==null?.4:t.vg;PAINTED_LOOK.value=t.ink?1:0;if(t.ink)PAINTED_SHADOW.value.set(...t.ink);hemi.color.setHex(t.hemi[0]);hemi.groundColor.setHex(t.hemi[1]);hemi.intensity=t.hemi[2];sun.color.setHex(t.sun[0]);sun.intensity=t.sun[1];lamp.intensity=t.lamp;lamp.color.setHex(t.lc||0xffa64d);sc.fog.near=t.fog[0];sc.fog.far=t.fog[1]}
+function todLights(t){PASTEL.value=t.pl||0;SAT.value=t.sat||1.12;CON.value=t.con||1;BLM.value=(t.bl==null?1:t.bl)*(SET.fl?.65:1);VIG.value=t.vg==null?.4:t.vg;PAINTED_LOOK.value=t.ink?1:0;if(t.ink)PAINTED_SHADOW.value.set(...t.ink);hemi.color.setHex(t.hemi[0]);hemi.groundColor.setHex(t.hemi[1]);hemi.intensity=t.hemi[2];sun.color.setHex(t.sun[0]);sun.intensity=t.sun[1];lamp.intensity=t.lamp;lamp.color.setHex(t.lc||0xffa64d);sc.fog.near=t.fog[0];sc.fog.far=t.fog[1]}
 const NIGHT={hemi:[0x8fa4ff,0x2c2440,.6],sun:[0xcdd8ff,.5],lamp:.85,fog:[32,85]};
 // painted grass that tiles: soft patches of lighter and darker green, short strokes, a few flowers and pebbles, and the
 // large faint shadows of passing clouds; tm darkens it (dense grass outside the walkable area)
@@ -1692,7 +1692,7 @@ function skyShow(dt){if(mode!='play'||!G||G.go||dt<=0||calm)return;SKY-=dt;if(SK
  for(let t=0;t<24&&!ok;t++){x=cx+R(-16,16);z=cz+R(-16,10);y=R(5,9);v.set(x,y,z).project(cam);ok=Math.abs(v.x)<.82&&v.y>-.1&&v.y<.82&&v.z<1&&Math.hypot(v.x-hp.x,v.y-hp.y)>.45}
  if(!ok)return;const c=PROF.eq.c&&Math.random()<.5?cosCol(PROF.eq.c):pick(FEST),k=pick(['ball','ball','willow','flower','ring']);
  for(let i=0;i<7;i++){const q=i/7;later(q*.55,()=>spark(x,.5+(y-.5)*q,z,2,0xffe8b0,1.2,.35,2))}
- later(.6,()=>{burst(k,x,y,z,R(9,13),k=='willow'?80:70,c,1.5);flash(x,y,z,c,2.2);if(Math.random()<.45)later(.16,()=>burst('ball',x+R(-1.5,1.5),y+R(-.6,.6),z+R(-1.5,1.5),R(5,7),36,pick(FEST),1.1))})}
+ sndFirework(x,z,.8);later(.6,()=>{burst(k,x,y,z,R(9,13),k=='willow'?80:70,c,1.5);if(!SET.fl)flash(x,y,z,c,2.2);if(Math.random()<.45)later(.16,()=>burst('ball',x+R(-1.5,1.5),y+R(-.6,.6),z+R(-1.5,1.5),R(5,7),36,pick(FEST),1.1))})}
 // firework cursor: a starburst with a dark outline so it reads on grass, dirt and night ground; the hotspot is the centre
 const FWCUR=(()=>{const C=['#ffb52e','#ff5470','#4fe0b5','#ffe14d'];let o='',r='';for(let i=0;i<8;i++){const a=i*Math.PI/4,ln=i%2?12:15,x1=18+Math.sin(a)*6,y1=18-Math.cos(a)*6,x2=18+Math.sin(a)*ln,y2=18-Math.cos(a)*ln;
   o+=`<line x1='${x1.toFixed(1)}' y1='${y1.toFixed(1)}' x2='${x2.toFixed(1)}' y2='${y2.toFixed(1)}'/>`;r+=`<line stroke='${C[i%4]}' x1='${x1.toFixed(1)}' y1='${y1.toFixed(1)}' x2='${x2.toFixed(1)}' y2='${y2.toFixed(1)}'/><circle cx='${x2.toFixed(1)}' cy='${y2.toFixed(1)}' r='1.6' fill='${C[i%4]}'/>`}
@@ -1703,7 +1703,7 @@ const FWCUR=(()=>{const C=['#ffb52e','#ff5470','#4fe0b5','#ffe14d'];let o='',r='
    in festival colours, and round paper lanterns hanging from it. All instanced, so the whole stage is a handful of draw calls. */
 const FEST=[0xff4d6d,0xffb52e,0x3fd0c0,0x7b6bff,0xff7ac8,0x8ce06b,0xffe14d,0xff7a3c];
 const FLAGG=(()=>{let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.26,0,0,.26,0,0,0,-.6,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));return g})();
-function festiveGates(N,room){const gates=[];
+function festiveGates(N,room,G0){const gates=G0||[];if(!G0)
  N.C.forEach((c,ci)=>{for(const t of N.T){if(t.a!==ci&&t.b!==ci)continue;const o=N.C[t.a===ci?t.b:t.a],a0=Math.atan2(o.x-c.x,o.z-c.z),da=(t.w+1.1)/c.r,r=c.r+.45;
   gates.push([c.x+Math.sin(a0-da)*r,c.z+Math.cos(a0-da)*r,c.x+Math.sin(a0+da)*r,c.z+Math.cos(a0+da)*r])}});
  if(!gates.length)return;
@@ -2065,7 +2065,7 @@ function skill(k){if(k.length>1)return airSkill(k);let f=P.f;sfx('lvl');if(hero>
    One panel for every option, opened from the menu, the pause screen or K. Values live in SET and localStorage
    ('phlu3d-set'); quality, outline and look keep their own stored keys. The look and the model shape can only change
    from the menu, because the look reloads the page and the model belongs to the hero you start with. */
-let SET={vol:.8,shake:1,dn:1,mm:1,cz:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('phlu3d-set')||'{}'))}catch(e){}
+let SET={vol:.8,shake:1,dn:1,mm:1,cz:1,fl:0,fw:.7};try{Object.assign(SET,JSON.parse(localStorage.getItem('phlu3d-set')||'{}'))}catch(e){}
 const GEAR='<svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4L10.6 6a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>';
 function setSave(){try{localStorage.setItem('phlu3d-set',JSON.stringify(SET))}catch(e){}}
 function applyVol(){if(MG)MG.gain.value=mute?0:.6*SET.vol}
@@ -2075,7 +2075,7 @@ function settings(tab){if(tab)stTab=tab;let el=document.getElementById('stp');if
    if(k=='x')return settingsClose();if(k=='tab')return settings(v);
    if(k=='gq'){if(gq!=v)toggleQ()}else if(k=='ol'){if(olMode!=v)toggleOL()}else if(k=='mute'){mute=v=='1';applyVol()}
    else if(k=='gv'){glbUse(hero,v);if(mode=='menu')menu()}
-   else if(k=='reset'){SET={vol:.8,shake:1,dn:1,mm:1,cz:1};setSave();applyVol()}
+   else if(k=='reset'){SET={vol:.8,shake:1,dn:1,mm:1,cz:1,fl:0,fw:.7};setSave();applyVol()}
    else if(k in SET){SET[k]=+v;setSave()}settings()});
   el.addEventListener('input',e=>{let t=e.target;if(!t.dataset.rg)return;SET[t.dataset.rg]=+t.value/100;setSave();if(t.dataset.rg=='vol'){applyVol();sfx('sw')}let o=t.parentElement.querySelector('output');if(o)o.textContent=t.value+'%'});
   el.addEventListener('change',e=>{let t=e.target;if(t.id=='strs'){RS=t.value;try{localStorage.setItem('phlu3d-rs',RS)}catch(x){}location.reload()}})}
@@ -2085,10 +2085,10 @@ function settings(tab){if(tab)stTab=tab;let el=document.getElementById('stp');if
   rg=(k,a,b)=>`<div class="strg"><input type="range" min="${a}" max="${b}" step="5" value="${Math.round(SET[k]*100)}" data-rg="${k}" aria-label="${k}"><output>${Math.round(SET[k]*100)}%</output></div>`,
   row=(n,d,c)=>`<div class="str"><div><b>${n}</b>${d?`<small>${d}</small>`:''}</div>${c}</div>`,
   tabs=[['gfx','ภาพ'],['snd','เสียง'],['game','การเล่น'],['keys','ปุ่มควบคุม']],body='';
- if(stTab=='gfx')body=row('คุณภาพภาพ','ต่ำช่วยให้เครื่องที่ไม่แรงเล่นลื่นขึ้น',seg('gq',gq,[['high','สูง'],['low','ต่ำ']]))+row('เส้นขอบตัวละคร','',seg('ol',olMode,[['shader','คม'],['hull','หนา']]))
+ if(stTab=='gfx')body=row('คุณภาพภาพ','ต่ำช่วยให้เครื่องที่ไม่แรงเล่นลื่นขึ้น',seg('gq',gq,[['high','สูง'],['low','ต่ำ']]))+row('เส้นขอบตัวละคร','',seg('ol',olMode,[['shader','คม'],['hull','หนา']]))+row('ลดแสงวาบ','พลุ ระเบิด และแสงเรือง สว่างน้อยลง',sw('fl'))
   +row('ลุคภาพ',inMenu?'เปลี่ยนแล้วเกมจะโหลดใหม่':'เปลี่ยนได้ที่หน้าเลือกตัวละคร',`<select id="strs"${inMenu?'':' disabled'}>${[['toon','การ์ตูน'],['anime','อนิเมะ'],['sketch','อนิเมะ + เส้นวาด'],['pbr','นุ่ม (PBR)']].map(([k,n])=>`<option value="${k}"${k==RS?' selected':''}>${n}</option>`).join('')}</select>`)
   +(V&&Object.keys(V.opt).length>1?row('ทรงโมเดล '+H.en,inMenu?'':'เปลี่ยนได้ที่หน้าเลือกตัวละคร',inMenu?seg('gv',V.sel,Object.entries(V.opt).map(([k,o])=>[k,o.n])):`<span class="stv">${V.opt[V.sel].n}</span>`):'');
- else if(stTab=='snd')body=row('ระดับเสียง','',rg('vol',0,100))+row('ปิดเสียงทั้งหมด','กด N ระหว่างเล่นได้เหมือนกัน',seg('mute',mute?1:0,[[1,'ปิด'],[0,'เปิด']]));
+ else if(stTab=='snd')body=row('ระดับเสียง','',rg('vol',0,100))+row('เสียงพลุ','แยกจากเสียงตอบรับในเกม',rg('fw',0,100))+row('ปิดเสียงทั้งหมด','กด N ระหว่างเล่นได้เหมือนกัน',seg('mute',mute?1:0,[[1,'ปิด'],[0,'เปิด']]));
  else if(stTab=='game')body=row('จอสั่น','ตอนระเบิดและโดนตี',rg('shake',0,150))+row('ระยะกล้อง','น้อยคือใกล้ มากคือไกล',rg('cz',80,125))+row('ตัวเลขดาเมจ','',sw('dn'))+row('มินิแมพ','',sw('mm'));
  else body=`<div class="stk">${[['W A S D','เดิน'],['คลิกซ้าย','โจมตี'],['คลิกขวา','ท่าหนัก (ค้างหรือชาร์จ)'],['E','สกิล · เกจเดือดเต็มเข้าโหมดเดือด'],['Space','กระโดด'],['Space + คลิกขวา / E','สกิลกลางอากาศ'],['Shift','พุ่ง'],['Shift + คลิกซ้าย','ท่าพุ่งโจมตี'],['V','มหาพลุ'],['Q','ใช้ของ'],['X','สลับช่องของ'],['R','รีโหลด'],['F','รับรางวัลที่เสา · เปิดร้าน'],['Tab','ดูสกิล'],['K','ตั้งค่า'],['Esc','พักเกม'],['N','ปิดเสียง'],['Enter','แชท (ออนไลน์)'],['1 – 6','อีโมต (ออนไลน์)']].map(([k,n])=>`<div><kbd>${k}</kbd><span>${n}</span></div>`).join('')}</div>`;
  el.innerHTML=`<div class="stw"><header><h2>${GEAR} ตั้งค่า</h2><button class="stx" type="button" data-st="x" aria-label="ปิด">✕</button></header><nav role="tablist">${tabs.map(([k,n])=>`<button type="button" role="tab" data-st="tab" data-v="${k}" aria-selected="${k==stTab}">${n}</button>`).join('')}</nav><div class="stb2">${body}</div><footer><button type="button" data-st="reset">คืนค่าเริ่มต้น</button><button type="button" class="go" data-st="x">เสร็จ</button></footer></div>`}
@@ -2278,7 +2278,7 @@ function netTick(now){if(now-NET.last<50)return;NET.last=now;for(let m of NET.R.
   else if(!h&&!NET.end){NET.lostAt=NET.lostAt||now;if(now-NET.lostAt>1500){let ids=mates().map(m=>m.id).sort();if(!ids.length||NET.me<ids[0]||now-NET.lostAt>4000)promote()}}else NET.lostAt=0;
   if(NET.cl&&h){let st=h.q.st;if(st&&typeof st=='object')try{applyState(st);if(G&&mode!='over'&&Array.isArray(h.q.en)&&num(st.n,0,12)===G.n)applyEn(h.q.en)}catch(e){console.warn('sync',e)}}
   for(let m of NET.R.values()){let pe=m.pend||[];m.pend=[];if(!m.live||mode=='over')continue;NET.rp=1;try{for(let e of pe)replay(e.slice(1),m,m===h||!NET.cl&&false)}catch(e){console.warn('replay',e)}NET.rp=0}}
- let pay={v:1,nm:NET.name||'เพื่อน',he:hero,g:NET.on&&mode!='over'?1:0,ep:NET.on?NET.ep:0,hb:++NET.hb,sq:NET.sq,cs:NET.cs,...chatOut()};pay.mk=NET.mk?1:0;pay.cos=cosOut();if(mode=='town'&&P){pay.tw=[Math.round(P.x*100)/100,Math.round(P.z*100)/100,Math.round(P.f*100)/100];pay.rd=TOWN.ready?1:0;pay.tl=TOWN.launch||0}
+ let pay={v:1,nm:NET.name||'เพื่อน',he:hero,g:NET.on&&mode!='over'?1:0,ep:NET.on?NET.ep:0,hb:++NET.hb,sq:NET.sq,cs:NET.cs,...chatOut()};pay.mk=NET.mk?1:0;pay.cos=cosOut();if(mode=='town'&&P){pay.tw=[Math.round(P.x*100)/100,Math.round(P.z*100)/100,Math.round(P.f*100)/100];pay.yd=[TOWN.ydN||0,PROF.eq.c?COSI[PROF.eq.c]:-1];pay.rd=TOWN.ready?1:0;pay.tl=TOWN.launch||0}
  if(NET.on&&G){let t=performance.now(),f=v=>Math.round(v*100)/100,host=!NET.cl;
   pay.p=[f(P.x),f(P.y),f(P.z),f(P.f),f(clamp(P.hp/S.max,0,1)),mode=='down'?1:0,mode=='pick'?1:0,P.act?P.act.n:'',P.act?Math.round((T-P.act.t)*20)%1000:0];
   if(host){pay.st={n:G.n,f:G.fl,x:G.left||0,ch:NEST?NEST.C.map(c=>c.st):[],s:G.seed,rw:G.rw,c:G.clear?1:0,w:G.wave||0,ws:G.waves||0,g:null,e:mode=='over'?NET.end:0,h:hard};if(mode=='over')pay.g=1;
@@ -2459,20 +2459,20 @@ function townBuild(){TOWN.pts=[];TOWN.box=[];const own=(geo,mat)=>{const m=new T
  const arc=(p0,p1,p2,n=10)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]});
  curve(arc([-15,3],[-12,13],[-2.5,14.5]),3);curve(arc([15,3],[12,13],[2.5,14.5]),3);curve(arc([2.5,-10],[12,-12],[16.5,-10.5]),3);
  // plaza: open disc with a firework-petal pattern on the ground instead of tall props, so friends stay visible
- const pl=own(new THREE.CircleGeometry(6,40),M(0xdcc08a));pl.rotation.x=-Math.PI/2;pl.position.y=.04;
+ const pl=own(new THREE.CircleGeometry(6,40),M(0xc49c68));pl.rotation.x=-Math.PI/2;pl.position.y=.04;
  for(let i=0;i<8;i++){const a=i*TAU/8,p=own(new THREE.CircleGeometry(1,20),M(FEST[i%FEST.length]));p.scale.set(.75,2.1,1);p.rotation.set(-Math.PI/2,0,-a);p.position.set(Math.sin(a)*3.4,.05,-Math.cos(a)*3.4)}
  const ce=own(new THREE.CircleGeometry(1.1,24),M(0xffe08a));ce.rotation.x=-Math.PI/2;ce.position.y=.06;
  // flag gate (spawn) at the south end: two posts, a beam, indigo flags on top
  for(const s of[-1,1])box(s*3.2,2,15.6,.5,4,.5,0x7a3b2a,true);box(0,4.1,15.6,7.4,.45,.6,0x9a4a2e);
  for(let i=-3;i<=3;i++){const f=own(new THREE.PlaneGeometry(.55,.9),new THREE.MeshLambertMaterial({color:i%2?0x2f3f9a:0xffb52e,side:THREE.DoubleSide}));f.position.set(i*1,4.85,15.6);}
  // hero tent (west): red/cream striped roof, giant fan sign, counter facing the plaza
- box(-16.2,1.2,1,5,2.4,5,0xf2e6cf,true);for(let i=0;i<5;i++)box(-18.2+i,2.75,1,1,.7,5.4,i%2?0xf2e6cf:0xd8363c);
+ box(-16.2,1.2,1,5,2.4,5,0xf2e6cf,true);
  const fan=own(new THREE.CircleGeometry(1.6,20,0,Math.PI),M(0xd8363c));fan.position.set(-16.2,3.4,3.75);
- box(-13.3,.55,1,.7,1.1,3.2,0x8a5a3a,true);
+ TOWN.box.push([-13.8,-.7,-12.8,2.7]);
  // coupon shop (east): yellow canvas, ticket sign with punched holes
  box(16.2,1.2,1,5,2.4,5,0xfff1c4,true);box(16.2,2.8,1,5.6,.4,5.6,0xffc52e);const tk=box(16.2,3.6,3.65,2.8,1.2,.12,0xffd84a);
  for(let i=0;i<4;i++){const h=own(new THREE.CircleGeometry(.14,10),M(0x7a4a1a));h.position.set(15.1+i*.73,3.6,3.72)}
- box(13.3,.55,1,.7,1.1,3.2,0x8a5a3a,true);
+ TOWN.box.push([12.8,-.7,13.8,2.7]);
  // dock: pier into the canal, tall indigo flag, four life rings that light up per ready player, job board on land, long-tail boat
  box(0,.2,-18.6,6,.4,4.6,0x9a7048);box(2.6,3.5,-16.6,.25,7,.25,0x5a3a2a,true);const fl=own(new THREE.PlaneGeometry(2.2,1.3),new THREE.MeshLambertMaterial({color:0x2f3f9a,side:THREE.DoubleSide}));fl.position.set(3.75,6.3,-16.6);
  TOWN.rings=[];for(let i=0;i<4;i++){const r=own(new THREE.TorusGeometry(.38,.12,8,18),new THREE.MeshLambertMaterial({color:0xff6a3c,emissive:0x000000}));r.position.set(-2.3+i*1.15,1.05,-16.3);TOWN.rings.push(r)}box(0,.8,-16.3,5.4,.12,.12,0x6a4a32);
@@ -2482,13 +2482,13 @@ function townBuild(){TOWN.pts=[];TOWN.box=[];const own=(geo,mat)=>{const m=new T
  box(17,.15,-13,6,.3,4,0xb08a5c);box(17,.7,-15,6,.12,.12,0x6a4a32);box(15.2,.4,-13,.6,.5,.6,0xd8363c);box(18.8,.4,-12.4,.6,.5,.6,0x2f3f9a);
  // tall trees only outside the gate–dock line; a ring of them marks the edge of the town
  const tree=(x,z,s=1)=>{cyl(x,1.2*s,z,.25*s,2.4*s,0x6a4a32,true);const k=own(new THREE.ConeGeometry(1.5*s,3.2*s,8),M(0x4f8a46));k.position.set(x,3.6*s,z);k.castShadow=true};
- for(const[x,z]of[[-22,17],[-22,9],[-22,-3],[-22,-11],[22,17],[22,9],[22,-3],[-9,18],[9,18],[-16,13],[16,13],[-9,-9],[-11,-14],[9,7.5],[-8,8]])tree(x,z,R(.9,1.2));
+
  // signs over each service so the map reads from the default camera
  const sign=(txt,x,y,z,c)=>{const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');g.fillStyle='rgba(20,16,28,.78)';g.beginPath();g.roundRect(4,14,504,100,40);g.fill();g.fillStyle=c;g.font='bold 60px "Sarabun",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,66);
   const tx=new THREE.CanvasTexture(cv),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(3.6,.9,1);sp.position.set(x,y,z);sp.renderOrder=900;sp.userData.own=1;room.add(sp)};
  sign('ท่าเรือ · รับงาน',0,5.2,-14.2,'#9fd2ff');sign('เต็นท์เปลี่ยนตัว',-15.5,5,1,'#ff9aa0');sign('ร้านคูปอง',15.5,5,1,'#ffe07a');sign('ลานลองพลุ',17,3.4,-12,'#b6f08a');sign('ซุ้มธง',0,6.2,15.6,'#ffd36b');
  // service points: walk within 2 units, nearest one shows its name, F (or tap the prompt) uses it
- TOWN.pts=[{n:'ป้ายรับงาน',x:-3.6,z:-11.4,f:townBoard},{n:'เรือ · ออกงาน',x:2,z:-15.6,f:townBoard},{n:'เต็นท์เปลี่ยนตัว',x:-12.4,z:1,f:townTent},{n:'ร้านคูปอง',x:12.4,z:1,f:townShop},{n:'ลานลองพลุ',x:17,z:-11.6,f:townYard}];}
+ TOWN.pts=[{n:'ป้ายรับงาน',x:-3.6,z:-11.4,f:townBoard},{n:'เรือ · ออกงาน',x:2,z:-15.6,f:townBoard},{n:'เต็นท์เปลี่ยนตัว',x:-12.4,z:1,f:townTent},{n:'ร้านคูปอง',x:12.4,z:1,f:townShop},{n:'ลานลองพลุ',x:17,z:-11.6,f:townYard}];townDressUp();}
 function townWalkable(x,z){if(Math.abs(x)>TOWN.W||z>TOWN.S)return false;
  if(z<TOWN.N){const pier=Math.abs(x)<2.9&&z>-20.8,yard=x>14.1&&x<19.9&&z>-14.9;if(!pier&&!yard)return false}
  for(const b of TOWN.box)if(x>b[0]-.45&&x<b[2]+.45&&z>b[1]-.45&&z<b[3]+.45)return false;return true}
@@ -2496,7 +2496,7 @@ function townTick(dt){if(!P||!P.g)return;for(const q of Q)q.t-=dt;const due=Q.fi
  if(mv.x||mv.z){P.f=Math.atan2(mv.x,mv.z);const nx=P.x+mv.x*sp*dt,nz=P.z+mv.z*sp*dt;if(townWalkable(nx,nz)){P.x=nx;P.z=nz}else if(townWalkable(nx,P.z))P.x=nx;else if(townWalkable(P.x,nz))P.z=nz}
  P.g.position.set(P.x,0,P.z);const d=((P.f-P.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;P.g.rotation.y+=d*Math.min(1,dt*14);
  let best=null,bd=2;for(const p of TOWN.pts){const q=Math.hypot(p.x-P.x,p.z-P.z);if(q<bd){bd=q;best=p}}if(best!==TOWN.near){TOWN.near=best;townPrompt()}
- if(NET.room)townTeamTick(dt);else TOWN.rings&&TOWN.rings.forEach((r,i)=>{r.visible=true;r.material.emissive.setHex(i==0&&TOWN.ready?0xffd36b:0)})}
+ townSoundTick(dt);if(NET.room)townTeamTick(dt);else TOWN.rings&&TOWN.rings.forEach((r,i)=>{r.visible=true;r.material.emissive.setHex(i==0&&TOWN.ready?0xffd36b:0)})}
 function townUI(){if(TOWN.ui)TOWN.ui.remove();const u=document.createElement('div');u.id='townUI';u.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:30;font:16px/1.4 "Sarabun",system-ui,sans-serif;color:#fff';
  u.innerHTML='<div id="tToast" style="position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,16,28,.82);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .4s"></div>'+
  '<button id="tPrompt" style="position:absolute;bottom:22%;left:50%;transform:translateX(-50%);pointer-events:auto;display:none;background:rgba(20,16,28,.86);color:#fff;border:2px solid #ffd36b;border-radius:14px;padding:10px 18px;font:inherit;font-size:18px;cursor:pointer"></button>'+
@@ -2529,8 +2529,9 @@ function townTent(){townPanel(p=>{p.append(tEl('h3','เต็นท์เปล
 function townShop(){townPanel(p=>{const box=tEl('div','','max-height:62vh;overflow-y:auto;min-width:min(440px,86vw)');p.append(box);const draw=()=>{box.replaceChildren();
   box.append(tEl('h3','ร้านคูปอง','margin:0 0 4px;font-size:20px;color:#ffe07a'),tEl('div','คูปองของคุณ: '+PROF.cp,'font-size:18px;font-weight:700;margin-bottom:4px'),tEl('div','ได้คูปองจากการผ่านด่าน (ด่านละ 3) และชนะบอสสุดท้าย (6) · ของที่ซื้อแล้วเป็นของคุณถาวร','color:#cfc4e0;font-size:13px;margin-bottom:8px'));
   for(const t of['c','r','o']){box.append(tEl('div',COSL[t],'color:#ffd36b;margin-top:10px;font-weight:700'));for(const it of COS)if(it.t===t)box.append(shopRow(it,draw))}};draw()})}
-function townYard(){if(TOWN.yt>performance.now())return;TOWN.yt=performance.now()+1800;townToast('ยิงพลุตัวอย่างเหนือคลอง');
- for(let k=0;k<3;k++)later(k*.45,()=>{const x=17+R(-4,4),z=-22+R(-2,2),y=R(7,10),c=PROF.eq.c&&k!==1?cosCol(PROF.eq.c):pick(FEST);for(let i=0;i<6;i++){const q=i/6;later(q*.5,()=>spark(x,1+(y-1)*q,z,2,0xffe8b0,1.2,.35,2))}later(.55,()=>{burst(pick(['ball','willow','flower','ring']),x,y,z,R(9,12),calm?30:70,c,1.4);flash(x,y,z,c,2)})})}
+function townYard(){if(TOWN.yt>performance.now())return;TOWN.yt=performance.now()+1800;TOWN.ydN=(TOWN.ydN||0)+1;townToast(NET.room?'ยิงพลุตัวอย่างเหนือคลอง · เพื่อนเห็นด้วย':'ยิงพลุตัวอย่างเหนือคลอง');townYardShow(PROF.eq.c?cosCol(PROF.eq.c):null)}
+function townYardShow(cc){
+ for(let k=0;k<3;k++)later(k*.45,()=>{const x=17+R(-4,4),z=-22+R(-2,2),y=R(7,10),c=cc&&k!==1?cc:pick(FEST);sndFirework(x,z);for(let i=0;i<6;i++){const q=i/6;later(q*.5,()=>spark(x,1+(y-1)*q,z,2,0xffe8b0,1.2,.35,2))}later(.55,()=>{burst(pick(['ball','willow','flower','ring']),x,y,z,R(9,12),calm?30:70,c,1.4);if(!SET.fl)flash(x,y,z,c,2)})})}
 function townLeave(){if(TOWN.ui){TOWN.ui.remove();TOWN.ui=null}TOWN.busy=false;TOWN.near=null}
 addEventListener('keydown',e=>{if(mode!='town')return;if(e.code=='KeyF'||e.code=='Space'){e.preventDefault();if(TOWN.busy)return;townUse()}else if(e.code=='Escape'){e.preventDefault();if(TOWN.busy)townClose();else{townLeave();if(NET.room)netLeave();menu()}}});
 /* ---------- ท่าดอกไฟ with friends (GDD step 2) ----------
@@ -2549,7 +2550,7 @@ function townRemotes(dt){if(!NET.room){for(const[k,a]of TOWN.av){sc.remove(a.g);
   const ck=cosKey(q.cos);if(!a||a.hero!==m.hero||a.ck!==ck){if(a){sc.remove(a.g);smoke(a.x,0,a.z,8,0xe8dce4,.8,1.8)}const g=cosApply(heroModel(m.hero),cosNet(q.cos),m.hero);g.scale.setScalar(HSC);g.position.set(x,0,z);sc.add(g);
    const tag=a&&a.name===m.name?a.tag:nameTag(m.name);if(!a||a.tag!==tag){if(a)sc.remove(a.tag);sc.add(tag)}a={g,tag,hero:m.hero,name:m.name,x,z,f,ck};TOWN.av.set(m.id,a)}
   const k=1-Math.pow(.0005,dt);a.x+=(x-a.x)*k;a.z+=(z-a.z)*k;a.g.position.set(a.x,0,a.z);const d=((f-a.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;a.g.rotation.y+=d*Math.min(1,dt*12);
-  a.tag.position.set(a.x,3.6,a.z);a.tag.material.opacity=1;a.rd=q.rd===1}
+  a.tag.position.set(a.x,3.6,a.z);if(Array.isArray(q.yd)){const yn=num(q.yd[0],0,1e6)|0;if(a.yd!==undefined&&yn>a.yd){const ci=num(q.yd[1],-1,COS.length-1)|0;townYardShow(COS[ci]&&COS[ci].t=='c'?COS[ci].col:null);townToast(m.name+' ยิงพลุที่ลานลองพลุ')}a.yd=yn}a.tag.material.opacity=1;a.rd=q.rd===1}
  for(const[k,a]of TOWN.av)if(!live.has(k)){sc.remove(a.g);sc.remove(a.tag);TOWN.av.delete(k)}}
 function townTeamTick(dt){if(!NET.room)return;townRemotes(dt);townSpawnFix();const mates=townMates(),all=1+mates.length,ready=(TOWN.ready?1:0)+mates.filter(m=>m.q.rd===1).length;
  TOWN.rings&&TOWN.rings.forEach((r,i)=>{r.visible=i<Math.max(all,1);r.material.emissive.setHex(i<ready?0xffd36b:0)});
@@ -2566,7 +2567,7 @@ function townCount(v){const e=TOWN.ui&&TOWN.ui.querySelector('#tCount');if(!e)re
 function townLaunch(){if(!townHost())return;const mates=townMates(),ready=(TOWN.ready?1:0)+mates.filter(m=>m.q.rd===1).length;if(ready<1+mates.length){townToast('รอให้ทุกคนกดพร้อมก่อน');return}
  TOWN.cd=3;TOWN.cdIds=mates.map(m=>m.id).sort().join(',');TOWN.launch=1+(Math.random()*1e9|0);townClose();townToast('ออกเรือใน 3 วินาที')}
 function townDepart(host){townCount('');TOWN.ready=false;TOWN.launch=0;TOWN.cd=0;for(const[k,a]of TOWN.av){sc.remove(a.g);sc.remove(a.tag)}TOWN.av.clear();townLeave();netGo(host)}
-function townReady(on){TOWN.ready=on;townToast(on?'พร้อมออกเรือแล้ว':'ยกเลิกพร้อม')}
+function townReady(on){TOWN.ready=on;sfx('ready');townToast(on?'พร้อมออกเรือแล้ว':'ยกเลิกพร้อม')}
 /* ---------- coupons, profile and festival cosmetics (GDD step 3) ----------
    Coupons: 3 for each floor left behind (floors 1–3, at most 3) and 6 for the final win, so a team that wins gets 15 each
    and one that loses after two floors gets 6. Each payment is recorded under the run id and milestone id, so a reload,
@@ -2613,6 +2614,64 @@ function shopRow(it,refresh){const own=PROF.own.includes(it.id),on=PROF.eq[it.t]
 function townDress(){if(!P||!P.g)return;cosApply(P.g,PROF.eq,hero)}
 function shopTry(it){if(it.t=='c'){const x=P.x+R(-2,2),z=P.z-6,y=7;for(let i=0;i<6;i++){const q=i/6;later(q*.5,()=>spark(x,1+(y-1)*q,z,2,0xffe8b0,1.2,.35,2))}later(.55,()=>{burst('ball',x,y,z,10,calm?30:70,it.col,1.4);flash(x,y,z,it.col,2)});return}
  const eq=Object.assign({},PROF.eq,{[it.t]:it.id});cosApply(P.g,eq,hero);clearTimeout(shopTry.t);shopTry.t=setTimeout(()=>{if(mode=='town')townDress()},4000);townToast('ลองใส่ '+it.n+' (4 วินาที)')}
+/* ---------- ท่าดอกไฟ art and sound pass (GDD step 4) ----------
+   Real props over the greybox: KayKit trees, bushes and rocks, painted grass and packed-earth roads, scrolling canal
+   water, stall tables with food, candles and coin stacks, dock barrels and crates, bunting and paper lanterns over the
+   main road and round the plaza, and desaturated houses and a temple roof across the canal (far scenery stays quiet).
+   Sound gives direction: a ticket tear by the coupon stall, the long-tail boat knocking at the dock (panned left/right
+   by where it is on screen), and every firework whooshes and bangs at its own volume (settings → เสียงพลุ). */
+function dirtTex(){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle='#d6a96e';g.fillRect(0,0,256,256);
+ for(let i=0;i<1400;i++){const l=R(-26,22)|0;g.fillStyle=`rgba(${l>0?255:90},${l>0?236:60},${l>0?200:30},${Math.abs(l)/120})`;g.fillRect(R(256),R(256),R(1,4),R(1,4))}
+ for(let i=0;i<40;i++){g.fillStyle='rgba(140,110,80,.45)';g.beginPath();g.ellipse(R(256),R(256),R(2,5),R(1.5,3.5),R(3),0,TAU);g.fill()}
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,6);return t}
+function waveTex(){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle='#3a8cc4';g.fillRect(0,0,256,256);
+ for(let i=0;i<70;i++){const x=R(256),y=R(256),w=R(18,46);g.strokeStyle=`rgba(220,245,255,${R(.18,.45)})`;g.lineWidth=R(1.5,3);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y-4,x+w,y);g.stroke()}
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,1.2);return t}
+function stripeTex(a,b,n=8){const cv=document.createElement('canvas');cv.width=128;cv.height=8;const g=cv.getContext('2d');for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*128/n,0,128/n+1,8)}const t=new THREE.CanvasTexture(cv);return t}
+function townDressUp(){const th=Object.assign({},THEME[0],TOD[1]);
+ // painted grass ground, packed-earth roads, moving canal
+ room.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;const h=o.material.color.getHex();
+  if(h===0x7fb85e){const t=grassTex(th,1);t.repeat.set(12,10);o.material=LMAT({map:t,gradientMap:gm});o.userData.tex=1}
+  else if(h===0xd9b27a||h===0xd2aa74){TOWN.dirt=TOWN.dirt||LMAT({map:dirtTex(),gradientMap:gm});o.material=TOWN.dirt}
+  else if(h===0x3e8fc4){const t=waveTex();o.material=LMAT({map:t,gradientMap:gm});o.userData.tex=1;TOWN.water=t}});
+ // trees, bushes, rocks: big trees on the edge, bushes and rocks along the canal bank and between paths
+ const many={},put=(nm,...v)=>(many[nm]=many[nm]||[]).push(v);
+ for(const[x,z]of[[-22,17],[-22,9],[-22,-3],[-22,-11],[22,17],[22,9],[22,-3],[-9,18.5],[9,18.5],[-16,13.5],[16,13.5],[-9.5,-9],[-12,-14],[9.5,7.5],[-8.5,8],[-20,-8],[20,10.5],[-19,4.5]]){put(pick(['Tree_1_A','Tree_1_B','Tree_2_B','Tree_4_A']),x,0,z,R(.85,1.15),R(TAU));TOWN.box.push([x-.6,z-.6,x+.6,z+.6])}
+ for(let i=0;i<26;i++){const x=R(-23,23),z=R(-16.6,18.5);if(Math.abs(x)<4.5||Math.hypot(x,z)<8||!townWalkable(x,z)||Math.abs(z-1)<2.6&&Math.abs(x)<14||x>12&&z<-8)continue;put(pick(['Bush_1_D','Bush_2_D','Bush_4_D']),x,0,z,R(.7,1),R(TAU))}
+ for(let x=-23;x<=23;x+=R(2.5,4.5))if(Math.abs(x)>4&&!(x>13&&x<21))put(pick(['Rock_1_G','Rock_1_J','Rock_3_M']),x,0,-16.8+R(-.3,.3),R(.35,.6),R(TAU));
+ for(const nm in many)kkMany(nm,many[nm],/^(Tree|Bush)/.test(nm)?th.kt:th.kr);
+ // stalls: food on the tent counter, tickets and coins at the shop, candles on both
+ const K=(nm,x,y,z,k,ry)=>kk(room,nm,x,y,z,k,ry);
+ K('table_long_tablecloth',-13.3,0,1,1,Math.PI/2);K('plate_food_A',-13.3,1.05,.2,1,0);K('plate_food_A',-13.3,1.05,1.8,1,1);K('candle_triple',-13.3,1.05,1,.9,0);
+ K('table_long_tablecloth',13.3,0,1,1,Math.PI/2);K('coin_stack_small',13.3,1.05,.3,1.2,0);K('box_small',13.3,1.05,1.7,.7,.3);K('candle_triple',13.3,1.05,1,.9,0);K('bottle_A_labeled_green',13.4,1.05,2.4,1,0);
+ // dock clutter and the firework yard supplies
+ K('barrel_large',-4.6,0,-15.6,1,R(TAU));K('barrel_small',-5.6,0,-15,1,R(TAU));K('keg',4.4,0,-14.8,1,R(TAU));K('crates_stacked',-6.2,0,-13.4,1,.4);K('Wood_Planks_Stack_Small',19.2,.3,-11.6,1,1.2);K('box_large',15,.3,-11.7,.8,.3);
+ for(const b of[[-4.6,-15.6,.7],[-5.6,-15,.5],[4.4,-14.8,.6],[-6.2,-13.4,.9]])TOWN.box.push([b[0]-b[2],b[1]-b[2],b[0]+b[2],b[1]+b[2]]);
+ // bunting and lanterns over the main road and round the plaza
+ const spans=[[-3.2,10,3.2,10],[-3.2,6.8,3.2,6.8],[-3.4,-7.6,3.4,-7.6],[-3.4,-11.6,3.4,-11.6]];for(let i=0;i<8;i++){const a=i*TAU/8+TAU/16,b=a+TAU/8;if(i%2)continue;spans.push([Math.sin(a)*6.9,Math.cos(a)*6.9,Math.sin(b)*6.9,Math.cos(b)*6.9])}
+ festiveGates(null,room,spans);
+ // tent roof: striped peak instead of the box stripes; shop awning stripes
+ const own=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.userData.own=1;room.add(m);return m};
+ const roof=own(new THREE.ConeGeometry(4.1,2.3,4,1,true),LMAT({map:stripeTex('#d8363c','#f6ead2',12),gradientMap:gm,side:THREE.DoubleSide}));roof.position.set(-16.2,3.55,1);roof.rotation.y=Math.PI/4;roof.userData.tex=1;
+ const awn=own(new THREE.CylinderGeometry(.01,1,1,4,1,true),LMAT({map:stripeTex('#e0a020','#efd9a8',10),gradientMap:gm,side:THREE.DoubleSide}));awn.scale.set(4.3,1.4,4.3);awn.position.set(16.2,3.45,1);awn.rotation.y=Math.PI/4;awn.userData.tex=1;
+ // across the canal: quiet houses and a tiered temple roof (low saturation, far)
+ const far=(x,z,w,h,c,rc)=>{const b=own(new THREE.BoxGeometry(w,h,3),LMAT({color:c,gradientMap:gm}));b.position.set(x,h/2,z);const r=own(new THREE.ConeGeometry(w*.75,1.6,4),LMAT({color:rc,gradientMap:gm}));r.position.set(x,h+.8,z);r.rotation.y=Math.PI/4;r.scale.z=.55};
+ for(let x=-26;x<=26;x+=R(5,7))if(Math.abs(x+10)>5)far(x,-32+R(-1,1),R(3,4.2),R(2.2,3.4),pick([0xc9bba4,0xbfae96,0xd2c6b2]),pick([0x8a5a48,0x7a6a5a,0x9a6a52]));
+ for(let k=0;k<3;k++){const w=7-k*2,t=own(new THREE.ConeGeometry(w,1.6,4),LMAT({color:k%2?0x4a7a5a:0xb8503a,gradientMap:gm}));t.position.set(-10,4.2+k*1.5,-36);t.rotation.y=Math.PI/4;t.scale.z=.6}
+ const tb=own(new THREE.BoxGeometry(8,4,5),LMAT({color:0xe4d8c0,gradientMap:gm}));tb.position.set(-10,2,-36);const sp=own(new THREE.ConeGeometry(.35,2.6,8),LMAT({color:0xd8b050,gradientMap:gm}));sp.position.set(-10,9.6,-36);
+ TOWN.snd={tear:0,knock:R(1,3)}}
+// sound with direction: pan by where the source is on screen, fade with distance from the hero
+let PANBUS=null;
+function snd3(x,z,fn){if(!AC||mute)return;const v=new THREE.Vector3(x,0,z).project(cam),d=Math.hypot(x-P.x,z-P.z),g=clamp(1-d/34,0,1);if(g<=0)return;
+ const pn=AC.createStereoPanner?AC.createStereoPanner():null,gn=AC.createGain();gn.gain.value=g;if(pn){pn.pan.value=clamp(v.x,-1,1);gn.connect(pn);pn.connect(MG)}else gn.connect(MG);fn(gn,AC.currentTime);setTimeout(()=>{try{gn.disconnect();pn&&pn.disconnect()}catch(e){}},2500)}
+function sNoise(out,t0,dur,v,f,to){const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;q.type='bandpass';q.frequency.setValueAtTime(f,t0);q.frequency.exponentialRampToValueAtTime(Math.max(40,to),t0+dur);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);s.connect(q);q.connect(g);g.connect(out);s.start(t0,R(.4),dur)}
+function sTone(out,t0,dur,v,f,to,ty='triangle'){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t0+dur);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+dur)}
+function sndTear(x,z){snd3(x,z,(o,t)=>{sNoise(o,t,.09,.32,5200,1800);sNoise(o,t+.1,.12,.26,4200,1200)})}
+function sndKnock(x,z){snd3(x,z,(o,t)=>{sTone(o,t,.1,.4,150,95);sTone(o,t+.16,.09,.3,135,90);sNoise(o,t,.5,.06,700,300)})}
+function sndFirework(x,z,boom=1){const fw=SET.fw==null?.7:SET.fw;if(fw<=0)return;snd3(x,z,(o,t)=>{const g=AC.createGain();g.gain.value=fw;g.connect(o);sNoise(g,t,.5,.18,900,3800);sNoise(g,t+.55,.55*boom,.5*boom,600,60);sNoise(g,t+.6,.9,.12,6000,2500)})}
+function townSoundTick(dt){if(!TOWN.snd)return;const s=TOWN.snd;TOWN.water&&(TOWN.water.offset.x+=dt*.025,TOWN.water.offset.y+=dt*.01);
+ const ds=Math.hypot(P.x-13.3,P.z-1);if(ds<4.5&&!s.near){s.near=1;sndTear(13.3,1)}else if(ds>6)s.near=0;
+ s.knock-=dt;if(s.knock<=0){s.knock=R(3.5,6);sndKnock(4.6,-19.6)}}
 function menu(){if(!PR){PR={};setTimeout(portraitFill,300)}mode='menu';botsDrop();clean();G=null;$('#hud').hidden=true;build(0);PAINTED_SHADOW.value.set(.62,.66,.77);hemi.color.setHex(0xf5dbc2);hemi.groundColor.setHex(0x53696d);hemi.intensity=.53;sun.color.setHex(0xffd19d);sun.intensity=.68;if(P)dropHero(P.g);P={x:0,y:0,z:4,f:0,g:cosApply(heroModel(hero),PROF.eq,hero)};P.g.position.set(0,0,4);P.g.scale.setScalar(1.6);sc.add(P.g);let H0=HERO[hero],hx=c=>'#'+c.toString(16).padStart(6,'0'),rng=k=>{let v=HERO.filter(h=>!h.x).map(h=>h[k]);return[Math.min(...v),Math.max(...v)]},st=(l,k)=>{let[a,b]=rng(k),n=Math.max(1,Math.round(1+4*(H0[k]-a)/((b-a)||1)));return`<div class="st"><span>${l}</span><i>${[1,2,3,4,5].map(j=>`<b${j<=n?' class="on"':''}></b>`).join('')}</i></div>`};
 show(`<h1>พลุไล่ผี</h1><section class="pnl"><div class="ph">เลือกช่างพลุ</div><div class="tabs">${HERO.map((h,i)=>`<button class="h" style="--hc:${hx(h.c)}" aria-pressed="${i==hero}" aria-label="${h.en} ${h.n}"${h.x?" hidden":""}>${PORT[i]?`<img src="${PORT[i]}" alt="">`:'<span class="pi"></span>'}${inkArt(h.en,'weapon-badge')}<strong>${h.en}</strong></button>`).join('')}</div>
 <div class="hd"><strong class="hero-name">${H0.n}</strong><p>${H0.d}</p><div class="sts">${st('เลือด','hp')}${st('พลังโจมตี','dmg')}${st('ความเร็ว','spd')}</div><ul class="skl"><li><kbd>ขวา</kbd><span>${H0.h[0]}</span></li><li><kbd>E</kbd><span>${H0.e[0]}</span></li><li><kbd>โดด+ขวา</kbd><span>${H0.ha[0]}</span></li><li><kbd>โดด+E</kbd><span>${H0.ea[0]}</span></li></ul><button class="skb" id="skb" type="button">ดูสกิลทั้งหมด <kbd>Tab</kbd></button></div></section>

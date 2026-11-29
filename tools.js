@@ -40,9 +40,17 @@ const cam0={yaw:.6,pitch:.28,dist:5.2,spin:false};
 function enter(kind){if(mode!='play'){start()}if(!origInput){origInput=input;input=()=>({x:0,z:0})}
  TOOL={kind,anim:null,cam:Object.assign({},cam0,kind=='fx'?{dist:8,pitch:.4,yaw:1.35}:{}),tick(dt){if(!P||mode!='play')return;P.inv=Math.max(P.inv,5);const c=TOOL.cam;if(c.spin)c.yaw+=dt*.6;
   const f=TOOL.kind=='fx'?fxPoint():{x:P.x,y:P.y+1.15,z:P.z},cp=Math.cos(c.pitch),yw=c.yaw+(P.f||0);cam.position.set(f.x+Math.sin(yw)*cp*c.dist,f.y+Math.sin(c.pitch)*c.dist,f.z+Math.cos(yw)*cp*c.dist);cam.lookAt(f.x,f.y,f.z);{const W=ren.domElement.clientWidth,H=ren.domElement.clientHeight,pw=panel?Math.min(360,W*.45):0;if(pw)cam.setViewOffset(W,H,pw/2,0,W,H);else cam.clearViewOffset()}
-  if(TOOL.kind=='fx'&&ui.auto&&ui.auto.checked){TOOL.rep=(TOOL.rep||0)-dt;if(TOOL.rep<=0){TOOL.rep=1.6;playCur()}}}};
+  gizTick();if(TOOL.kind=='fx'&&ui.auto&&ui.auto.checked){TOOL.rep=(TOOL.rep||0)-dt;if(TOOL.rep<=0){TOOL.rep=1.6;playCur()}}}};
  TSC=1;open(kind)}
-function leave(){cam.clearViewOffset();TOOL=null;TSC=1;if(origInput){input=origInput;origInput=null}if(panel){panel.remove();panel=null}}
+// x/y/z gizmo on the bone picked in the per-bone editor: the arrows are that bone's own axes right now, which are exactly
+// the axes its "หมุน x/y/z" sliders turn around (red x, green y, blue z). Drawn on top of the model.
+const GIZ=(()=>{const g=new THREE.Group(),mk=(dir,col,lab)=>{const a=new THREE.ArrowHelper(dir,new THREE.Vector3(),.62,col,.14,.09);a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true}o.renderOrder=999});g.add(a);
+ const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d');x.fillStyle='#'+col.toString(16).padStart(6,'0');x.font='bold 46px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(lab,32,34);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.setScalar(.2);sp.position.copy(dir).multiplyScalar(.78);sp.renderOrder=1000;g.add(sp)};
+ mk(new THREE.Vector3(1,0,0),0xff4a4a,'X');mk(new THREE.Vector3(0,1,0),0x3fd45a,'Y');mk(new THREE.Vector3(0,0,1),0x4a8cff,'Z');g.visible=false;return g})();
+function gizTick(){const on=TOOL&&TOOL.kind=='rig'&&ui.adv&&ui.adv.open&&ui.giz&&ui.giz.checked;let b=null;if(on){const e=GLBL.find(q=>q.g===P.g);b=e&&e.bo[rsel.bone]}
+ if(!b){GIZ.visible=false;return}if(GIZ.parent!==sc)sc.add(GIZ);b.updateWorldMatrix(true,false);b.getWorldPosition(GIZ.position);b.getWorldQuaternion(GIZ.quaternion);GIZ.visible=true}
+function leave(){GIZ.visible=false;cam.clearViewOffset();TOOL=null;TSC=1;if(origInput){input=origInput;origInput=null}if(panel){panel.remove();panel=null}}
 function fxPoint(){const f=P.f||0;return{x:P.x+Math.sin(f)*3,y:1,z:P.z+Math.cos(f)*3}}
 function slider(label,val,min,max,step,on){const n=h('input',{type:'number',value:val,step}),r=h('input',{type:'range',min,max,step,value:val});
  r.oninput=()=>{n.value=r.value;on(+r.value)};n.onchange=()=>{r.value=n.value;on(+n.value)};return h('label',{class:'sl'},label,r,n)}
@@ -191,10 +199,10 @@ function rigPanel(){panel.append(head('Rig Studio · จัดท่าตัว
   h('div',{class:'row'},h('button',{onclick:()=>press('light')},'ตี'),h('button',{onclick:()=>press('heavy')},'ท่าหนัก'),h('button',{onclick:()=>press('e')},'สกิล E'),h('button',{onclick:()=>{press('jump');setTimeout(()=>press('light'),260)}},'ตีกลางอากาศ'),h('button',{onclick:()=>{press('dash');setTimeout(()=>press('light'),120)}},'แดช+ตี')),
   h('div',{class:'muted'},'ชะลอเวลาได้ที่ "ความเร็วเวลา" ในหัวข้อกล้อง'),easyBox());
  // per-bone editor (advanced, collapsed)
- const adv=h('details',{style:'margin-top:10px'},h('summary',{style:'cursor:pointer;color:#f0c27a'},'ปรับละเอียดทีละกระดูก (ขั้นสูง) และท่าโจมตี'));
+ const adv=ui.adv=h('details',{style:'margin-top:10px'},h('summary',{style:'cursor:pointer;color:#f0c27a'},'ปรับละเอียดทีละกระดูก (ขั้นสูง) และท่าโจมตี'));
  const cs=h('select',{onchange:e=>{rsel.clip=e.target.value;poseBox()}},CL.map(([v,n])=>h('option',{value:v,selected:rsel.clip==v},n)),h('optgroup',{label:'ท่าโจมตี (เติมเพิ่มระหว่างท่า)'},AT.map(a=>h('option',{value:'atk:'+a,selected:rsel.clip=='atk:'+a},AL[a]))));
  const bs=h('select',{onchange:e=>{rsel.bone=e.target.value;poseBox()}},BN.map(b=>h('option',{value:b,selected:rsel.bone==b},b)));
- ui.pose=h('div');adv.append(h('div',{class:'muted'},'หมุนกระดูกทีละแกน (องศา) ถ้าใช้จัดท่าแบบง่ายกับท่าเดียวกันอีกครั้ง ค่าตรงนี้จะถูกแทน'),h('div',{class:'row'},cs,bs),ui.pose);panel.append(adv);poseBox();
+ ui.pose=h('div');ui.giz=h('input',{type:'checkbox',checked:true});adv.append(h('div',{class:'row'},h('label',null,ui.giz,' แสดงแกน x y z บนกระดูกที่เลือก')),h('div',{class:'muted'},'หมุนกระดูกทีละแกน (องศา) ถ้าใช้จัดท่าแบบง่ายกับท่าเดียวกันอีกครั้ง ค่าตรงนี้จะถูกแทน'),h('div',{class:'row'},cs,bs),ui.pose);panel.append(adv);poseBox();
  // body
  panel.append(h('h3',null,'ตัว'),slider('ความสูง',d.h,1.2,4,.01,v=>{r.h=v;rigPush(false)}),slider('ความสว่าง',d.lit||1,.6,1.8,.01,v=>{r.lit=v;rigPush(false)}),slider('เส้นขอบ',+((Number.isFinite(d.olw)?d.olw:.0085)*1000).toFixed(1),0,30,.5,v=>{r.olw=v/1000;rigPush(false)}));
  // weapon
@@ -206,7 +214,7 @@ function rigPanel(){panel.append(head('Rig Studio · จัดท่าตัว
   ...v3('hl','งอแขนซ้าย',[0,0,0],-3,3,.01),...v3('hr','งอแขนขวา',[0,0,0],-3,3,.01))}
  panel.append(h('div',{class:'row'},h('button',{onclick:()=>{if(!confirm('ล้างค่าที่ปรับไว้ทั้งหมดของ '+HERO[hero].n+'? (กลับไปใช้ค่าในเกม)'))return;delete D.rig.heroes[hero];draft('rig');location.reload()}},'ล้างค่าตัวนี้')),camBox(),saveRow('rig'))}
 function poseBox(){const v=curVal(),atk=rsel.clip.startsWith('atk:'),box=ui.pose;box.replaceChildren();const nv=v.slice();
- ['x','y','z'].forEach((ax,j)=>box.append(slider('หมุน '+ax,nv[j],-180,180,1,x=>{nv[j]=x;setVal(atk?nv.slice(0,3):nv)})));
+ ['x','y','z'].forEach((ax,j)=>box.append(slider(['หมุน x (แดง)','หมุน y (เขียว)','หมุน z (น้ำเงิน)'][j],nv[j],-180,180,1,x=>{nv[j]=x;setVal(atk?nv.slice(0,3):nv)})));
  if(!atk)box.append(slider('คงการแกว่ง',nv[3],0,2,.01,x=>{nv[3]=x;setVal(nv)}),h('div',{class:'muted'},'คงการแกว่ง 1 = แกว่งตามท่าเดิม, 0 = นิ่งที่ท่าเฉลี่ย, มากกว่า 1 = แกว่งแรงขึ้น'));
  else box.append(h('div',{class:'muted'},'ค่านี้เติมเพิ่มระหว่างท่า มากสุดกลางท่า กดปุ่มท่าด้านบนเพื่อดู'));
  const d=GLBH[hero],used=atk?(d.atk&&d.atk[rsel.clip.slice(4)])||{}:(d.adj&&d.adj[rsel.clip])||{};const names=Object.keys(used).filter(b=>used[b]);

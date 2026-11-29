@@ -1682,6 +1682,22 @@ function addForestCanopy(nest,put){
  }
 }
 
+/* ---------- festival sky: a firework goes up every couple of seconds during play ----------
+   Launched on the far side of the view (away from the camera, beside the hero, never on top of them) so it frames the fight
+   instead of covering it. A spark trail climbs, then a burst in festival colours, sometimes with a smaller second burst. */
+let SKY=1.5;
+function skyShow(dt){if(mode!='play'||!G||G.go||dt<=0||calm)return;SKY-=dt;if(SKY>0)return;SKY=R(1.6,3.4);
+ // the camera looks steeply down, so pick the burst by where it lands on screen: upper part of the view, clear of the hero
+ const v=new THREE.Vector3(),hp=new THREE.Vector3(P.x,1,P.z).project(cam);let x,y,z,ok=0;
+ for(let t=0;t<24&&!ok;t++){x=cx+R(-16,16);z=cz+R(-16,10);y=R(5,9);v.set(x,y,z).project(cam);ok=Math.abs(v.x)<.82&&v.y>-.1&&v.y<.82&&v.z<1&&Math.hypot(v.x-hp.x,v.y-hp.y)>.45}
+ if(!ok)return;const c=pick(FEST),k=pick(['ball','ball','willow','flower','ring']);
+ for(let i=0;i<7;i++){const q=i/7;later(q*.55,()=>spark(x,.5+(y-.5)*q,z,2,0xffe8b0,1.2,.35,2))}
+ later(.6,()=>{burst(k,x,y,z,R(9,13),k=='willow'?80:70,c,1.5);flash(x,y,z,c,2.2);if(Math.random()<.45)later(.16,()=>burst('ball',x+R(-1.5,1.5),y+R(-.6,.6),z+R(-1.5,1.5),R(5,7),36,pick(FEST),1.1))})}
+// firework cursor: a starburst with a dark outline so it reads on grass, dirt and night ground; the hotspot is the centre
+const FWCUR=(()=>{const C=['#ffb52e','#ff5470','#4fe0b5','#ffe14d'];let o='',r='';for(let i=0;i<8;i++){const a=i*Math.PI/4,ln=i%2?12:15,x1=18+Math.sin(a)*6,y1=18-Math.cos(a)*6,x2=18+Math.sin(a)*ln,y2=18-Math.cos(a)*ln;
+  o+=`<line x1='${x1.toFixed(1)}' y1='${y1.toFixed(1)}' x2='${x2.toFixed(1)}' y2='${y2.toFixed(1)}'/>`;r+=`<line stroke='${C[i%4]}' x1='${x1.toFixed(1)}' y1='${y1.toFixed(1)}' x2='${x2.toFixed(1)}' y2='${y2.toFixed(1)}'/><circle cx='${x2.toFixed(1)}' cy='${y2.toFixed(1)}' r='1.6' fill='${C[i%4]}'/>`}
+ const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><g stroke='#1a1020' stroke-width='4.4' stroke-linecap='round'>${o}</g><g stroke-width='2.2' stroke-linecap='round'>${r}</g><circle cx='18' cy='18' r='3.6' fill='#fff' stroke='#1a1020' stroke-width='1.8'/></svg>`;
+ const cur=`url("data:image/svg+xml,${encodeURIComponent(svg)}") 18 18, crosshair`;ren.domElement.style.cursor=cur;document.body.style.cursor=cur;return cur})();
 /* ---------- festival gates: bunting (ธงราว) and paper lanterns (โคมกระดาษ) ----------
    Every tunnel mouth of every chamber gets two poles just outside the walkable rim, a sagging string of triangle flags
    in festival colours, and round paper lanterns hanging from it. All instanced, so the whole stage is a handful of draw calls. */
@@ -2483,8 +2499,8 @@ function drawHeroSelect(){
  }
 }
 let lt=performance.now(),mt=0,cx=0,cz=0;function frame(n){let dt=clamp((n-lt)/1000,0,.034)*TSC;lt=n;if(lab){dt*=lab.paused?0:lab.speed;if(dt>0)labTick(dt)}music();if(NET.room)netTick(n);if(G&&G.go)goTick();if(live()){if(stop_>0&&!NET.on)stop_-=dt;else step(dt);if(NET.on){remotes(dt);if(!P.act&&mode=='play')emPose(P.g.userData,NET.em)}}else{T+=dt;if(mode=='menu'){scarf(P.g.userData,1.5,0,dt);P.g.userData.b.position.y=Math.sin(T*2.4)*.03;P.g.userData.hd.rotation.z=Math.sin(T*1.3)*.08;P.g.rotation.y=Math.sin(T*.7)*.6;if(!P.g.userData.skinnedPose){const u=P.g.userData;u.b.rotation.set(0,0,0);u.arm.rotation.set(0,0,0);u.off.rotation.set(0,0,0);propPosture(u,0,null)}mt-=dt;if(mt<0){mt=.5;if(!ov.classList.contains("hero-select"))spark(R(-18,18),R(6,13),R(-22,-8),60,pick(COL),8,1.4,3)}}}parts(dt);glbTick(dt);aimTick();if(!lab||dt>0)fxUp(dt);for(let b of bl){b.t-=dt;b.intensity=b.t>0?b.i*b.t/.35:0}shake*=Math.pow(.01,dt);
- let k=1-Math.pow(.001,dt);cx+=(P.x-cx)*k;cz+=(P.z-cz)*k;let sh=calm||lab?0:shake*.5*SET.shake;if(mode=='menu'){{let w=vw>=700&&vw/vh>=1.1;cam.position.set(Math.sin(T*.2)*.6,3,w?12.6:13.8);cam.lookAt(0,1.5,4);SEE.value.z=-2;cam.setViewOffset(vw,vh,w?vw*.24:0,w?-vh*.035:vh*.24,vw,vh)}}else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(cx+CYS*10.6*SET.cz+R(-sh,sh),15.6*SET.cz+R(-sh,sh),cz+CYC*10.6*SET.cz);cam.lookAt(cx-CYS*.6,1.1+P.y*.15,cz-CYC*.6);cam.updateMatrixWorld();seeUp()}sun.position.set(cx+10,24,cz+8);sun.target.position.set(cx,0,cz);OLM.uniforms.res.value.set(vw,vh);OLM.uniforms.fc.value.copy(sc.fog.color);TIME.value=T;if(TOOL&&TOOL.tick)try{TOOL.tick(dt)}catch(e){console.warn(e)}decoUp();if(mode==="menu"&&ov.classList.contains("hero-select")&&!ov.hidden)drawHeroSelect();else PP.draw();overlay(dt);hud();requestAnimationFrame(frame)}
-const KEEP=new Set(sc.children);applyQ();cv.style.cursor='crosshair';
+ let k=1-Math.pow(.001,dt);cx+=(P.x-cx)*k;cz+=(P.z-cz)*k;let sh=calm||lab?0:shake*.5*SET.shake;if(mode=='menu'){{let w=vw>=700&&vw/vh>=1.1;cam.position.set(Math.sin(T*.2)*.6,3,w?12.6:13.8);cam.lookAt(0,1.5,4);SEE.value.z=-2;cam.setViewOffset(vw,vh,w?vw*.24:0,w?-vh*.035:vh*.24,vw,vh)}}else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(cx+CYS*10.6*SET.cz+R(-sh,sh),15.6*SET.cz+R(-sh,sh),cz+CYC*10.6*SET.cz);cam.lookAt(cx-CYS*.6,1.1+P.y*.15,cz-CYC*.6);cam.updateMatrixWorld();seeUp()}sun.position.set(cx+10,24,cz+8);sun.target.position.set(cx,0,cz);OLM.uniforms.res.value.set(vw,vh);OLM.uniforms.fc.value.copy(sc.fog.color);TIME.value=T;skyShow(dt);if(TOOL&&TOOL.tick)try{TOOL.tick(dt)}catch(e){console.warn(e)}decoUp();if(mode==="menu"&&ov.classList.contains("hero-select")&&!ov.hidden)drawHeroSelect();else PP.draw();overlay(dt);hud();requestAnimationFrame(frame)}
+const KEEP=new Set(sc.children);applyQ();cv.style.cursor=FWCUR;
 (function preload(){let L=[...HERO.map((h,i)=>[h.n,()=>heroModel(i)]),...Object.keys(ET).map(k=>[ET[k].n,()=>ghost(k)]),...BOSS.map(b=>[b.n,()=>ghost(b.m,b.c)])],n=L.length+1,k=0,tmp=new THREE.Group();sc.add(tmp);
  let set=t=>{let q=Math.round(k/n*100);$('#ldT').textContent=t;$('#ldB i').style.width=q+'%';$('#ldB').setAttribute('aria-valuenow',q);$('#ldN').textContent=k+' / '+n};
  let fail=e=>{console.error(e);sc.remove(tmp);$('#ldT').textContent='เตรียมเกมไม่สำเร็จ';$('#ldN').innerHTML='<button class="go" id="ldR">ลองใหม่</button>';$('#ldR').onclick=preload0};

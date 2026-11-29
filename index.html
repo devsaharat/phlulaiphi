@@ -2459,14 +2459,14 @@ function townBuild(){TOWN.pts=[];TOWN.box=[];const own=(geo,mat)=>{const m=new T
  flat=(x,z,w,d,c,y=.02,ry=0)=>{const m=own(new THREE.PlaneGeometry(w,d),M(c));m.rotation.set(-Math.PI/2,0,ry);m.position.set(x,y,z);m.receiveShadow=true;return m},
  cyl=(x,y,z,r,h,c,solid)=>{const m=own(new THREE.CylinderGeometry(r,r,h,12),M(c));m.position.set(x,y,z);m.castShadow=true;if(solid)TOWN.box.push([x-r,z-r,x+r,z+r]);return m};
  // ground, canal and banks
- flat(0,2,62,52,0x7fb85e,0);flat(0,-23,70,14,0x3e8fc4,.05);flat(0,-36,72,13,0x83947f,.04);box(0,.05,-30.1,71,.38,.55,0x897d68);for(let x=-24;x<=24;x+=4)box(x+2,.25,-17.2,4,.5,.5,0x8a6a4a);
+ flat(0,2,62,52,0x7fb85e,0);flat(0,-23,70,14,0x3e8fc4,.05);flat(7,-36,86,13,0x83947f,.04);box(7,.05,-30.1,85,.38,.55,0x897d68);for(let x=-24;x<=24;x+=4)box(x+2,.25,-17.2,4,.5,.5,0x8a6a4a);
  // roads: main 5 wide gate→dock, side paths 3 wide to tent and shop, loop paths curving back toward the gate and up to the firework yard
  flat(0,0,5,34,0xd9b27a,.03);flat(-8,1,13,3,0xd2aa74,.031);flat(8,1,13,3,0xd2aa74,.031);
- const curve=(pts,w)=>{
+ const curve=(pts,w,y=.033)=>{
   const v=[],uv=[],idx=[];let distance=0;
   pts.forEach(([x,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],n=Math.hypot(dx,dz);
    if(i)distance+=Math.hypot(x-a[0],z-a[1]);const nx=dz*w/(2*n),nz=-dx*w/(2*n);
-   v.push(x+nx,.033,z+nz,x-nx,.033,z-nz);uv.push(1,distance/12,0,distance/12);
+   v.push(x+nx,y,z+nz,x-nx,y,z-nz);uv.push(1,distance/12,0,distance/12);
    if(i){const j=i*2;idx.push(j-2,j-1,j,j,j-1,j+1)}
   });const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const road=own(g,M(0xd2aa74));road.receiveShadow=true;
  };
@@ -2516,15 +2516,119 @@ function townBuild(){TOWN.pts=[];TOWN.box=[];const own=(geo,mat)=>{const m=new T
   const tx=new THREE.CanvasTexture(cv),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(3.6,.9,1);sp.position.set(x,y,z);sp.renderOrder=900;sp.userData.own=1;room.add(sp)};
  sign('ท่าเรือ · รับงาน',0,5.2,-14.2,'#9fd2ff');sign('เต็นท์เปลี่ยนตัว',-15.5,5,1,'#ff9aa0');sign('ร้านคูปอง',15.5,5,1,'#ffe07a');sign('ลานลองพลุ',17,3.4,-12,'#b6f08a');sign('ซุ้มธง',0,6.2,15.6,'#ffd36b');
  // service points: walk within 2 units, nearest one shows its name, F (or tap the prompt) uses it
- TOWN.pts=[{n:'ป้ายรับงาน',x:-3.6,z:-11.4,f:townBoard},{n:'เรือ · ออกงาน',x:2,z:-15.6,f:townBoard},{n:'เต็นท์เปลี่ยนตัว',x:-11.9,z:1,f:townTent},{n:'ร้านคูปอง',x:11.9,z:1,f:townShop},{n:'ลานลองพลุ',x:17,z:-11.6,f:townYard}];townDressUp();}
-function townWalkable(x,z){if(Math.abs(x)>TOWN.W||z>TOWN.S)return false;
+ TOWN.pts=[{n:'ป้ายรับงาน',x:-3.6,z:-11.4,f:townBoard},{n:'เรือ · ออกงาน',x:2,z:-15.6,f:townBoard},{n:'เต็นท์เปลี่ยนตัว',x:-11.9,z:1,f:townTent},{n:'ร้านคูปอง',x:11.9,z:1,f:townShop},{n:'ลานลองพลุ',x:17,z:-11.6,f:townYard}];townCemetery(flat,box,curve);townDressUp();townMarket(room);}
+// A loop on the west bank, connected to the fair at both ends.
+function townCemetery(flat,box,curve){
+ const boundary=[-44,-14,-24,16];
+ const [west,north,east,south]=boundary;
+ flat((west+east)/2,(north+south)/2,east-west+2,south-north+2,0x596e58,.008);
+
+ curve([[-20,-9],[-24,-9],[-28,-9],[-31,-8],[-32,-5],[-32,5],[-31,8],[-28,9],[-24,9],[-20,9]],3.4);
+ curve([[-31,-8],[-34,-11.4],[-40,-11.4],[-42,-8],[-42,5.5],[-41,9.7],[-37,11.7],[-34,11.5],[-31,8]],2.6,.037);
+ for(const z of [-9,9]){
+  for(const x of [-24.7,-26.9])for(const dz of [-2.0,2.0]){
+   box(x,.54,z+dz,.35,1.08,.35,0x4e4034,true);
+   box(x,1.18,z+dz,.48,.24,.48,0xb58753);
+  }
+  for(const dz of [-2,2])box(-25.8,.58,z+dz,2.2,.11,.13,0x665241);
+ }
+ // One low wall separates the inner graves from the path, with gaps at both ends.
+ for(let z=-6;z<=6;z+=2){
+  const w=box(-34.7,.33,z,.38,.66,1.93,0x64716a,true);
+  w.rotation.x=Math.sin(z)*.035;box(-34.7,.69,z,.5,.16,1.98,0x788075);
+ }
+ for(const [x,z] of [[-37,-7],[-39.7,-5.7],[-37.5,-3.2],[-39.8,-1.5],[-37.1,.9],[-39.7,2.7],[-37.6,5.2],[-39.6,7.6]]){
+  const stone=0x777d70,cap=0x8b8d7d;
+  box(x,.16,z,1.47,.32,1.72,0x666f66,true);
+  box(x,.36,z,1.15,.14,1.37,stone);
+  const head=box(x,.78,z-.47,.83,.79,.22,stone);
+  head.rotation.z=Math.sin(z)*.16;
+  const top=box(x,1.17,z-.47,.86,.17,.22,cap);top.rotation.z=head.rotation.z;
+  box(x,.82,z-.34,.51,.26,.035,0x505d54);
+  box(x,.89,z-.312,.28,.03,.019,0xa5a48a);
+  box(x,.76,z-.312,.22,.025,.019,0xa5a48a);
+  box(x+.31,.41,z+.21,.30,.046,.46,0x617654);
+ }
+ // A weathered shrine gives the end of the trail a silhouette against the forest.
+ box(-38.1,.24,-13,2.75,.46,1.85,0x666e66,true);
+ box(-38.1,1.22,-13,1.73,1.54,1.24,0x8c8776);
+ box(-38.1,1.13,-12.35,1,.92,.11,0x444c47);
+ for(const side of [-1,1]){
+  const roof=box(-38.1+side*.71,2.19,-13,1.65,.15,1.85,0x6f6259);
+  roof.rotation.z=-side*.40;
+ }
+ const trees=[[-43.7,-12,1.65,8],[-44,12,1.75,8.4],[-37,14.5,1.8,8.5],[-28,13.4,1.5,7.4],[-27,-13,1.65,7.9],[-42.8,1.8,1.45,7.1],[-36.5,-9.3,1.35,6.7]];
+ animeEnv({
+  Tree_9_Forest:trees.map(([x,z,r,h],i)=>[x,0,z,r,i*1.7,h]),
+  Bush_1_D:[[-43,-9],[-41.3,-13],[-43,8.7],[-40,13.6],[-35,13.7],[-28,11.7],[-27,-11.8],[-35.3,-7.3],[-34.5,8.3]].map(([x,z])=>[x,0,z,.68,0]),
+  Rock_1_G:[[-42.8,-5],[-43.4,5],[-35.8,-9.3],[-36,9.5],[-29.6,-12]].map(([x,z])=>[x,0,z,.52,0])
+ },townVegetation(),true);
+ for(const [x,z] of trees)TOWN.box.push([x-.53,z-.53,x+.53,z+.53]);
+ for(const [x,z] of [[-27,-10.9],[-32,-7],[-32,7],[-41,10.2],[-41,-10.4]]){
+  box(x,.51,z,.13,1.02,.13,0x544635,true);
+  const light=box(x,1.12,z,.24,.26,.24,0xf3c672);
+  light.material.emissive.setHex(0xaf6936);light.material.emissiveIntensity=.55;
+  box(x,1.3,z,.32,.10,.32,0x5d5140);
+ }
+ const sign=box(-22.5,1.10,7.08,1.62,.66,.14,0x66513b);
+ const canvas=document.createElement('canvas');canvas.width=320;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#574736';ctx.fillRect(0,0,320,128);
+ ctx.strokeStyle='#b79b6d';ctx.lineWidth=5;ctx.strokeRect(9,9,302,110);ctx.fillStyle='#f7db9b';
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 44px Tahoma';ctx.fillText('← สุสานเก่า',160,64);
+ sign.material.map=new THREE.CanvasTexture(canvas);sign.material.color.setHex(0xffffff);sign.material.needsUpdate=true;sign.userData.tex=1;
+ box(-22.5,.52,7.08,.14,1.04,.16,0x5e4c38,true);
+ const marker=new THREE.Group();marker.name='Old Cemetery Trail';room.add(marker);
+}
+let marketModel;
+function townMarket(parent){
+ TOWN.marketOpen=false;TOWN.marketShow=1.2;
+ if(!THREE.GLTFLoader)return;
+ if(!marketModel)marketModel=new Promise((resolve,reject)=>new THREE.GLTFLoader().load('art/town/night-market.glb',g=>{
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  // The cart and cinema meshes are authored in Blender. Trees use the same generator as the stages.
+  const shade=g.scene.getObjectByName('Tree_shade_and_string_lights');
+  if(shade)shade.traverse(o=>{if(o.isMesh&&/^Fair leaf2?$/.test(o.material?.name||''))o.visible=false});
+  if(shade)shade.traverse(o=>{if(o.isMesh&&o.material?.name==='Fair timber'&&o.geometry.attributes.position){
+   // The trunk and bunting supports share wood. Hide only triangles within the three exported trunk footprints.
+   const geo=o.geometry.clone(),attr=geo.attributes.position,idx=geo.index;
+   const source=idx?Array.from(idx.array):Array.from({length:attr.count},(_,i)=>i),kept=[];
+   for(let j=0;j<source.length;j+=3){const face=source.slice(j,j+3);
+    if(![[29.2,-4],[42.5,-4.6],[47,4]].some(([x,z])=>face.every(i=>Math.hypot(attr.getX(i)-x,attr.getZ(i)-z)<.55&&attr.getY(i)<3.5)))kept.push(...face);
+   }geo.setIndex(kept);o.geometry=geo;
+  }});
+  resolve(g.scene);
+ },undefined,reject)).catch(err=>{marketModel=null;throw err});
+ marketModel.then(model=>{
+  if(room!==parent||mode!=='town')return;
+  parent.add(model.clone(true));TOWN.marketOpen=true;
+  animeEnv({Tree_9_Forest:[[29.2,0,-4,1.49,.5,6.9],[42.5,0,-4.6,1.44,2.4,7.4],[47,0,4,1.31,4.7,6.5]]},townVegetation(),true);
+  for(const x of [28.5,36,43.5])TOWN.box.push([x-2.15,8.9,x+2.15,11.1]);
+  TOWN.box.push([31.8,-3.8,40.2,-3.15]);
+  for(const [x,z] of [[33,1.3],[37,1.3],[34.5,3],[39,3],[29,-13.7],[37,-13.7],[45,-13.7]])TOWN.box.push([x-1.3,z-.3,x+1.3,z+.3]);
+  for(const [x,z] of [[29.2,-4],[42.5,-4.6],[47,4]])TOWN.box.push([x-.35,z-.35,x+.35,z+.35]);
+ }).catch(err=>console.warn('Festival promenade could not load',err));
+}
+function townMarketShow(dt){
+ if(!TOWN.marketOpen||P.x<24||calm)return;
+ TOWN.marketShow-=dt;if(TOWN.marketShow>0)return;TOWN.marketShow=R(3.2,5.4);
+ const x=R(29,47),z=R(-24,-19);
+ burst(pick(['ring','flower','ball']),x,R(5,8),z,3.4,gq==='low'?18:36,pick(COL),1.15);
+}
+function townWalkable(x,z){
+ if(x>TOWN.W){
+  if(!TOWN.marketOpen||x>47.9||z< -15.75||z>14.9)return false;
+  if(x<25.2&&Math.min(Math.abs(z-9),Math.abs(z+9))>1.65)return false;
+ }else if(x< -TOWN.W){
+  if(x< -43.5||z< -13.5||z>15.5)return false;
+  if(x> -25.8&&Math.min(Math.abs(z-9),Math.abs(z+9))>1.65)return false;
+ }else if(z>TOWN.S)return false;
  if(z<TOWN.N){const pier=Math.abs(x)<2.9&&z>-20.8,yard=x>14.1&&x<19.9&&z>-14.9;if(!pier&&!yard)return false}
  for(const b of TOWN.box)if(x>b[0]-.45&&x<b[2]+.45&&z>b[1]-.45&&z<b[3]+.45)return false;return true}
 function townTick(dt){if(!P||!P.g)return;for(const q of Q)q.t-=dt;const due=Q.filter(q=>q.t<=0);Q=Q.filter(q=>q.t>0);for(const q of due)q.f();const mv=TOWN.busy?{x:0,z:0}:input(),sp=7;
  if(mv.x||mv.z){P.f=Math.atan2(mv.x,mv.z);const nx=P.x+mv.x*sp*dt,nz=P.z+mv.z*sp*dt;if(townWalkable(nx,nz)){P.x=nx;P.z=nz}else if(townWalkable(nx,P.z))P.x=nx;else if(townWalkable(P.x,nz))P.z=nz}
  P.g.position.set(P.x,0,P.z);const d=((P.f-P.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;P.g.rotation.y+=d*Math.min(1,dt*14);
  let best=null,bd=2;for(const p of TOWN.pts){const q=Math.hypot(p.x-P.x,p.z-P.z);if(q<bd){bd=q;best=p}}if(best!==TOWN.near){TOWN.near=best;townPrompt()}
- townSoundTick(dt);if(NET.room)townTeamTick(dt);else TOWN.rings&&TOWN.rings.forEach((r,i)=>{r.visible=true;r.material.emissive.setHex(i==0&&TOWN.ready?0xffd36b:0)})}
+ townMarketShow(dt);townSoundTick(dt);if(NET.room)townTeamTick(dt);else TOWN.rings&&TOWN.rings.forEach((r,i)=>{r.visible=true;r.material.emissive.setHex(i==0&&TOWN.ready?0xffd36b:0)})}
 function townUI(){if(TOWN.ui)TOWN.ui.remove();const u=document.createElement('div');u.id='townUI';u.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:30;font:16px/1.4 "Sarabun",system-ui,sans-serif;color:#fff';
  u.innerHTML='<div id="tToast" style="position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,16,28,.82);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .4s"></div>'+
  '<button id="tPrompt" style="position:absolute;bottom:22%;left:50%;transform:translateX(-50%);pointer-events:auto;display:none;background:rgba(20,16,28,.86);color:#fff;border:2px solid #ffd36b;border-radius:14px;padding:10px 18px;font:inherit;font-size:18px;cursor:pointer"></button>'+
@@ -2656,7 +2760,8 @@ function waveTex(){const cv=document.createElement('canvas');cv.width=cv.height=
  for(let i=0;i<70;i++){const x=R(256),y=R(256),w=R(18,46);g.strokeStyle=`rgba(220,245,255,${R(.18,.45)})`;g.lineWidth=R(1.5,3);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y-4,x+w,y);g.stroke()}
  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,1.2);return t}
 function stripeTex(a,b,n=8){const cv=document.createElement('canvas');cv.width=128;cv.height=8;const g=cv.getContext('2d');for(let i=0;i<n;i++){g.fillStyle=i%2?b:a;g.fillRect(i*128/n,0,128/n+1,8)}const t=new THREE.CanvasTexture(cv);return t}
-function townDressUp(){const th=Object.assign({},THEME[0],townEvening());
+function townVegetation(){return {...THEME[0],...townEvening()}}
+function townDressUp(){const th=townVegetation();
  // painted grass ground, packed-earth roads, moving canal
  room.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;const h=o.material.color.getHex();
   if(h===0x7fb85e){const t=grassTex(th,1);t.repeat.set(12,10);o.material=LMAT({map:t,gradientMap:gm});o.userData.tex=1}
@@ -2664,10 +2769,10 @@ function townDressUp(){const th=Object.assign({},THEME[0],townEvening());
   else if(h===0x3e8fc4){const t=waveTex();o.material=LMAT({map:t,gradientMap:gm});o.userData.tex=1;TOWN.water=t}});
  // trees, bushes, rocks: big trees on the edge, bushes and rocks along the canal bank and between paths
  const many={},put=(nm,...v)=>(many[nm]=many[nm]||[]).push(v);
- for(const[x,z]of[[-22,17],[-22,9],[-22,-3],[-22,-11],[22,17],[22,9],[22,-3],[-9,18.5],[9,18.5],[-16,13.5],[16,13.5],[-9.5,-9],[-12,-14],[9.5,7.5],[-8.5,8],[-20,-8],[20,10.5],[-19,4.5]]){put(pick(['Tree_1_A','Tree_1_B','Tree_2_B','Tree_4_A']),x,0,z,R(.85,1.15),R(TAU));TOWN.box.push([x-.6,z-.6,x+.6,z+.6])}
+ for(const[x,z]of[[-22,17],[-22,9],[-22,-3],[-22,-11],[22,17],[22,9],[22,-3],[-9,18.5],[9,18.5],[-16,13.5],[16,13.5],[-9.5,-9],[-12,-14],[9.5,7.5],[-8.5,8],[-20,-8],[20,10.5],[-19,4.5]]){const tall=Math.abs(x)>=19||z>=13;put(tall?'Tree_9_Forest':'Tree_1_A',x,0,z,tall?R(1.32,1.85):R(.95,1.25),R(TAU),R(6.4,8.6));TOWN.box.push([x-.6,z-.6,x+.6,z+.6])}
  for(let i=0;i<26;i++){const x=R(-23,23),z=R(-16.6,18.5);if(Math.abs(x)<4.5||Math.hypot(x,z)<8||!townWalkable(x,z)||Math.abs(z-1)<2.6&&Math.abs(x)<14||x>12&&z<-8)continue;put(pick(['Bush_1_D','Bush_2_D','Bush_4_D']),x,0,z,R(.7,1),R(TAU))}
  for(let x=-23;x<=23;x+=R(2.5,4.5))if(Math.abs(x)>4&&!(x>13&&x<21))put(pick(['Rock_1_G','Rock_1_J','Rock_3_M']),x,0,-16.8+R(-.3,.3),R(.35,.6),R(TAU));
- for(const nm in many)kkMany(nm,many[nm],/^(Tree|Bush)/.test(nm)?th.kt:th.kr);
+ animeEnv(many,th,true);
  // stalls: food on the tent counter, tickets and coins at the shop, candles on both
  const K=(nm,x,y,z,k,ry)=>kk(room,nm,x,y,z,k,ry);
  K('table_long_tablecloth',-13.3,0,1,1,Math.PI/2);K('plate_food_A',-13.3,1.05,.2,1,0);K('plate_food_A',-13.3,1.05,1.8,1,1);K('candle_triple',-13.3,1.05,1,.9,0);
@@ -2682,11 +2787,7 @@ function townDressUp(){const th=Object.assign({},THEME[0],townEvening());
  const own=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.userData.own=1;room.add(m);return m};
  const roof=own(new THREE.ConeGeometry(4.1,2.3,4,1,true),LMAT({map:stripeTex('#d8363c','#f6ead2',12),gradientMap:gm,side:THREE.DoubleSide}));roof.position.set(-16.2,3.55,1);roof.rotation.y=Math.PI/4;roof.userData.tex=1;
  const awn=own(new THREE.CylinderGeometry(.01,1,1,4,1,true),LMAT({map:stripeTex('#e0a020','#efd9a8',10),gradientMap:gm,side:THREE.DoubleSide}));awn.scale.set(4.3,1.4,4.3);awn.position.set(16.2,3.45,1);awn.rotation.y=Math.PI/4;awn.userData.tex=1;
- // across the canal: quiet houses and a tiered temple roof (low saturation, far)
- const far=(x,z,w,h,c,rc)=>{const b=own(new THREE.BoxGeometry(w,h,3),LMAT({color:c,gradientMap:gm}));b.position.set(x,h/2,z);const r=own(new THREE.ConeGeometry(w*.75,1.6,4),LMAT({color:rc,gradientMap:gm}));r.position.set(x,h+.8,z);r.rotation.y=Math.PI/4;r.scale.z=.55};
- for(let x=-26;x<=26;x+=R(5,7))if(Math.abs(x+10)>5)far(x,-32+R(-1,1),R(3,4.2),R(2.2,3.4),pick([0xc9bba4,0xbfae96,0xd2c6b2]),pick([0x8a5a48,0x7a6a5a,0x9a6a52]));
- for(let k=0;k<3;k++){const w=7-k*2,t=own(new THREE.ConeGeometry(w,1.6,4),LMAT({color:k%2?0x4a7a5a:0xb8503a,gradientMap:gm}));t.position.set(-10,4.2+k*1.5,-36);t.rotation.y=Math.PI/4;t.scale.z=.6}
- const tb=own(new THREE.BoxGeometry(8,4,5),LMAT({color:0xe4d8c0,gradientMap:gm}));tb.position.set(-10,2,-36);const sp=own(new THREE.ConeGeometry(.35,2.6,8),LMAT({color:0xd8b050,gradientMap:gm}));sp.position.set(-10,9.6,-36);
+ townBuildings(own);
  // Dusk lanterns use painted pools of light so the town keeps its low-cost lighting.
  const amber=LMAT({color:0xffcb77,emissive:0xc3783d,emissiveIntensity:.38,gradientMap:gm});
  for(const [x,z] of [[-13.5,3.55],[13.5,3.55],[-2.65,-16],[2.65,-16],[15,-10.6],[19,-10.6]]){
@@ -2697,6 +2798,76 @@ function townDressUp(){const th=Object.assign({},THEME[0],townEvening());
  // Replace the flat fan sign with visible ribs that read even from the diagonal gameplay camera.
  for(let j=0;j<9;j++){const a=(j-4)*Math.PI/10,rib=own(new THREE.BoxGeometry(.047,1.46,.06),LMAT({color:0xf7d89b,gradientMap:gm}));rib.position.set(-16.2-.73*Math.sin(a),3.4+.73*Math.cos(a),3.80);rib.rotation.z=a}
  TOWN.snd={tear:0,knock:R(1,3)}}
+// Roofs run north–south so the gables face the promenade across the canal.
+function townBuildings(own){
+ const materials=new Map();
+ function piece(geo,color,x,y,z,name=''){
+  if(!materials.has(color))materials.set(color,LMAT({color,gradientMap:gm,side:THREE.DoubleSide}));
+  const m=own(geo,materials.get(color));m.position.set(x,y,z);m.name=name;m.castShadow=true;m.receiveShadow=true;return m;
+ }
+ const box=(x,y,z,w,h,d,c,n)=>piece(new THREE.BoxGeometry(w,h,d),c,x,y,z,n);
+ function line(a,b,r,c){
+  const v=new V3(...a),w=new V3(...b),axis=w.clone().sub(v),mid=v.addScaledVector(axis,.5);
+  const m=piece(new THREE.CylinderGeometry(r,r,axis.length(),6),c,mid.x,mid.y,mid.z);
+  m.quaternion.setFromUnitVectors(new V3(0,1,0),axis.normalize());
+ }
+ function roof(x,z,w,d,eave,rise,colors,trim,name){
+  const levels=[[0,eave+rise],[w*.42,eave+rise*.42],[w,eave],[w+.23,eave+.06]];
+  for(const side of [-1,1]){
+   const verts=levels.flatMap(([dx,y])=>[side*dx,y,-d,side*dx,y,d]);
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));const faces=[0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7];if(side<0)faces.reverse();g.setIndex(faces);g.computeVertexNormals();
+   piece(g,colors[side>0?1:0],x,0,z,name);
+   for(const f of [-1,1])for(let i=1;i<levels.length;i++){
+    const a=levels[i-1],b=levels[i];
+    line([x+side*a[0],a[1]+.04,z+f*d],[x+side*b[0],b[1]+.04,z+f*d],.065,trim);
+   }
+   line([x+side*w,eave+.04,z-d],[x+side*w,eave+.04,z+d],.07,trim);
+  }
+  line([x,eave+rise,z-d-.15],[x,eave+rise,z+d+.15],.10,trim);
+ }
+ const wood=0x6e4d40,wall=0xd9c8a8,shadow=0x3f4f53,gold=0xe1b56a;
+ for(const [x,z,w,slat] of [[-28,-34,4.8,0x967057],[-20,-32.8,4.2,0xb18869],[1,-34,4.5,0x946d56],[9,-33,4.5,0xab866a],[17,-34,5,0x97715c],[25,-33,4.2,0x9b8070],[34,-34,5,0xb18b70],[42,-34,4,0x947862]]){
+  for(const dx of [-1,1])for(const dz of [-1,1])box(x+dx*w*.4,.63,z+dz*1.39,.24,1.26,.24,wood);
+  box(x,1.24,z,w+.16,.2,3.4,wood);box(x,2.29,z,w,2.03,3.1,slat,'Raised canal house');
+  for(const y of [1.5,1.83,2.15,2.48,2.81,3.15])box(x,y,z+1.55,w,.045,.06,wood);
+  for(const dx of [-.29,.30]){
+   box(x+dx*w,2.50,z+1.6,1.10,1.10,.12,wood);
+   box(x+dx*w,2.50,z+1.67,.88,.86,.04,dx>0?0xc89a62:shadow);
+   box(x+dx*w,2.50,z+1.71,.065,.86,.04,wood);
+  }
+  box(x,1.91,z+1.59,.88,1.5,.12,wood);
+  for(let i=0;i<4;i++)box(x,.14+i*.29,z+2.59-i*.23,1.12,.29,.27,0xb08a64);
+  roof(x,z,w*.59,1.94,3.38,1.27,[0x8b5147,0x765052],wood,'House tiled roof');
+ }
+ const tx=-9,tz=-37;
+ box(tx,.22,tz,10.7,.44,8.4,0xab9981,'Temple stone plinth');
+ box(tx,.51,tz,9.8,.16,7.6,wall);
+ box(tx,2.24,tz,7.6,3.31,6.4,wall,'Temple hall');
+ for(const dx of [-3.95,-2.4,2.4,3.95]){
+  box(tx+dx,2.1,tz+3.65,.37,3.05,.43,0xf2dfb7,'Temple portico column');
+  box(tx+dx,3.59,tz+3.65,.52,.17,.52,gold);box(tx+dx,.69,tz+3.65,.55,.24,.57,gold);
+ }
+ box(tx,1.9,tz+3.26,1.4,2.55,.16,gold);box(tx,1.80,tz+3.36,1.1,2.30,.06,0x6e4035,'Temple double doors');
+ for(const dx of [-2.6,2.6]){box(tx+dx,2.21,tz+3.25,.86,1.64,.11,gold);box(tx+dx,2.19,tz+3.32,.65,1.37,.06,shadow);}
+ for(let i=0;i<4;i++)box(tx,.08+i*.15,tz+4.75-i*.25,2.9,.15,.28,wall);
+ roof(tx,tz+.27,4.83,4.11,3.67,1.92,[0xa65036,0xbc6344],gold,'Temple lower roof');
+ roof(tx,tz-.36,3.91,3.35,4.76,2.18,[0x9c4434,0xb45c3e],gold,'Temple upper roof');
+ for(const f of [-1,1]){
+  const z=tz-.36+f*3.36,peak=6.94;
+  line([tx,peak-.14,z],[tx,peak+.43,z+f*.22],.10,gold);
+  line([tx,peak+.43,z+f*.22],[tx+.16,peak+.86,z+f*.31],.053,gold);
+ }
+ // A separate chedi gives the temple compound a recognizable silhouette.
+ for(const [y,top,bottom,h] of [[.24,1.32,1.4,.48],[.66,1.14,1.23,.36],[1.05,1.02,1.12,.42],[1.73,.73,1.02,.94],[2.47,.35,.75,.54],[2.88,.30,.40,.31],[3.19,.23,.32,.31],[3.68,.025,.24,.68]]){
+  piece(new THREE.CylinderGeometry(top,bottom,h,12),y>2.6?gold:0xd9c9a6,-16.7,y,-38,'Temple chedi');
+ }
+ // Slatted shutters and a side service opening give the fair stall readable depth.
+ box(13.67,1.53,1, .13,1.33,2.94,wood,'Coupon stall service frame');
+ box(13.58,1.57,1, .11,1.09,2.70,shadow);
+ box(13.53,1.03,1,.38,.14,3.12,0xc99c68,'Coupon counter sill');
+ for(const z of [-.49,2.49])box(13.47,1.6,z,.22,2.27,.16,wood);
+ for(const x of [-18.5,-13.9])for(const z of [-1.34,3.31])box(x,1.35,z,.13,2.7,.13,wood,'Tent frame');
+}
 // sound with direction: pan by where the source is on screen, fade with distance from the hero
 let PANBUS=null;
 function snd3(x,z,fn){if(!AC||mute)return;const v=new THREE.Vector3(x,0,z).project(cam),d=Math.hypot(x-P.x,z-P.z),g=clamp(1-d/34,0,1);if(g<=0)return;
